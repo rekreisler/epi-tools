@@ -53,14 +53,16 @@ h1{font-size:26px;font-weight:600;margin:0;letter-spacing:-.01em;text-wrap:balan
 .options label{display:flex;align-items:center;gap:8px;cursor:pointer}
 .options input{width:19px;height:19px;margin:0;accent-color:var(--accent)}
 .optlab{font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.09em;color:var(--muted)}
-.main{display:grid;grid-template-columns:minmax(0,1.55fr) minmax(300px,1fr);gap:16px;align-items:start}
+.main{display:grid;grid-template-columns:minmax(320px,1fr) minmax(0,1.55fr);gap:16px;align-items:start}
+/* Below 16:9 the setup column comes first, so the panels read in the order they are filled in. */
+.main>.col:last-child{order:-1}
 @media (max-width:980px){.main{grid-template-columns:1fr}}
 /* On a 16:9 projector (1500px and wider) the page reads left to right in three columns:
    set the patient and tests, see the dots, see where you land. Fits one screen without scrolling. */
 @media (min-width:1500px){
   .main{grid-template-columns:minmax(340px,.9fr) minmax(0,1fr) minmax(0,1.1fr);grid-template-rows:auto 1fr;gap:14px}
-  .main>.col:first-child{display:contents}
-  .main>.col:last-child{grid-column:1;grid-row:1 / span 2}
+  .main>.col{display:contents}
+  #setupCard{grid-column:1;grid-row:1 / span 2;align-self:start}
   #gridCard{grid-column:2;grid-row:1 / span 2}
   #barCard{grid-column:3;grid-row:1}
   #linesCard{grid-column:3;grid-row:2}
@@ -132,6 +134,9 @@ body.formal-on .formal{display:inline}
 #bar .sans{font-family:var(--sans)} #bar .mono{font-family:var(--mono)}
 .mtag{display:block;font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.08em;color:var(--ink);margin-bottom:2px}
 .caveat{font-size:12.5px;color:var(--muted);margin:0}
+/* Step numbers show the order to fill things in. They disappear once the numbers are locked in. */
+.sn{display:inline-flex;align-items:center;justify-content:center;width:22px;height:22px;border-radius:50%;background:var(--accent);color:var(--surface);font-size:13px;font-weight:600;margin-right:7px;vertical-align:1px;flex:none}
+button .sn{background:var(--surface);color:var(--accent);width:20px;height:20px;font-size:12px}
 </style>
 
 <div class="wrap">
@@ -170,7 +175,7 @@ body.formal-on .formal{display:inline}
         </div>
         <p class="step" id="step" aria-live="polite"></p>
         <div class="buttons">
-          <button class="primary" id="lockIn">Lock in our numbers</button>
+          <button class="primary" id="lockIn"><span class="sn" id="lockNum">6</span>Lock in our numbers</button>
           <button class="primary" id="run">Run the test</button>
           <span class="pick" id="pick" role="group" aria-label="Choose your patient's result"><span class="picklab">You pick the result</span>
           <button id="keepPos" disabled aria-pressed="false">What if my patient tested positive?</button>
@@ -191,34 +196,18 @@ body.formal-on .formal{display:inline}
         <p class="note" id="roundNote" hidden></p>
         <p class="push" id="push"></p>
       </div>
-
-      <div class="card" id="linesCard">
-        <div class="field">
-          <span class="lab">Which mistake is worse? <span class="formal">(sets the treatment threshold)</span></span>
-          <div class="row setonly" style="font-size:13px;color:var(--muted)">
-            <span id="harmLeft" style="flex:1"></span><span id="harmRight" style="flex:1;text-align:right"></span>
-          </div>
-          <div class="row setonly"><input type="range" id="harm" min="-2" max="2" step="0.05" aria-label="Which mistake is worse"></div>
-          <p class="desc" id="harmSay"></p>
-        </div>
-        <div class="field setonly" id="lowField" hidden>
-          <span class="lab">Below this I'd stop looking and move on <span class="formal">(testing threshold)</span></span>
-          <div class="row"><input type="range" id="low" min="0" max="95" step="0.5" aria-label="Stop looking line"><span class="val" id="lowVal"></span></div>
-          <p class="desc" id="lowSay"></p>
-        </div>
-      </div>
     </div>
 
     <div class="col">
-      <div class="card">
+      <div class="card" id="setupCard">
         <div class="field">
-          <label for="case">Patient</label>
+          <label for="case"><span class="sn setonly">1</span>Patient</label>
           <select id="case"></select>
           <p class="desc" id="caseDesc"></p>
           <label class="presetlab setonly"><input type="checkbox" id="presets"> Fill in suggested numbers for this patient</label>
         </div>
         <div class="field setonly">
-          <span class="lab"><span id="startLab">Before testing</span> <span class="formal">(pretest probability, which here is the prevalence among animals like this one)</span></span>
+          <span class="lab"><span class="sn">2</span><span id="startLab">Before testing</span> <span class="formal">(pretest probability, which here is the prevalence among animals like this one)</span></span>
           <div class="row">
             <input type="range" id="start" min="0.5" max="99.5" step="0.5" aria-label="Starting point">
             <span class="val" id="startVal"></span>
@@ -226,6 +215,7 @@ body.formal-on .formal{display:inline}
           <p class="desc" id="startNote" hidden>Locked: the first test set this. Press Start over to change it.</p>
         </div>
         <hr class="sep">
+        <span class="lab setonly" style="font-size:14px;font-weight:600"><span class="sn">3</span><span id="testsLab">How good is each test?</span></span>
         <p class="desc" id="testsNote"></p>
         <div class="tblock" id="tb0">
           <div class="thead"><span class="tnum">Test 1</span> <span class="tname" id="t0name"></span> <span class="tstate" id="t0state"></span></div>
@@ -253,8 +243,24 @@ body.formal-on .formal{display:inline}
         </div>
         <div class="buttons"><button id="swap">Swap the order of the tests</button></div>
         <p class="desc"><a href="../test-bench/" target="_blank" rel="noopener" style="color:var(--accent);font-weight:600">Play with the test on its own →</a> Drag the numbers live, combine two tests, or move a cutoff.</p>
+        <p class="caveat">Repeat tests are treated as independent of each other, which real tests often are not.</p>
       </div>
-      <p class="caveat">Repeat tests are treated as independent of each other, which real tests often are not.</p>
+      <div class="card" id="linesCard">
+        <div class="field">
+          <span class="lab"><span class="sn setonly">4</span>Which mistake is worse? <span class="formal">(sets the treatment threshold)</span></span>
+          <div class="row setonly" style="font-size:13px;color:var(--muted)">
+            <span id="harmLeft" style="flex:1"></span><span id="harmRight" style="flex:1;text-align:right"></span>
+          </div>
+          <div class="row setonly"><input type="range" id="harm" min="-2" max="2" step="0.05" aria-label="Which mistake is worse"></div>
+          <p class="desc" id="harmSay"></p>
+        </div>
+        <div class="field setonly" id="lowField" hidden>
+          <span class="lab"><span class="sn">5</span>Below this I'd stop looking and move on <span class="formal">(testing threshold)</span></span>
+          <div class="row"><input type="range" id="low" min="0" max="95" step="0.5" aria-label="Stop looking line"><span class="val" id="lowVal"></span></div>
+          <p class="desc" id="lowSay"></p>
+        </div>
+      </div>
+
     </div>
   </div>
 </div>
@@ -657,6 +663,8 @@ function render(rebuild){
   $("harmRight").innerHTML = `<span class="mtag">Not acting when you should</span>${S.c.fnHarm.toLowerCase()} is worse →`;
   $("harmSay").innerHTML = harmText();
   $("lowField").hidden = !$("twoLines").checked;
+  $("lockNum").textContent = $("twoLines").checked ? "6" : "5";
+  $("testsLab").textContent = S.tests.length > 1 ? "How good is each test?" : "How good is the test?";
   // During setup the slider shows the class's raw choice, so it doesn't reveal the line for acting.
   const setupLow = S.stage==="setup";
   const rawLow = S.low ?? lowLine();
