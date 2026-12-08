@@ -1,0 +1,348 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>Which Plan?</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap">
+<style>
+/* Layout: a traditional decision tree drawn left to right (decision square, chance circles, end triangles),
+   built up and then folded back one node at a time with the Next step button. Knobs on the right.
+   Same tokens as Sure Enough? */
+:root{
+  --ground:#F7F6F3; --surface:#FFFFFF; --surface-2:#EFEDE8; --line:#DCD8D0;
+  --ink:#1A2229; --muted:#6B7780; --accent:#2F6F8F; --accent-soft:#E2EDF2;
+  --has:#B3392C; --hasnt:#3E7D52; --win:#2F6F8F; --dim:#B9BFC4;
+  --shadow:0 1px 2px rgba(26,34,41,.06),0 4px 16px rgba(26,34,41,.06);
+  --sans:"IBM Plex Sans",system-ui,-apple-system,sans-serif; --mono:"IBM Plex Mono",ui-monospace,Menlo,monospace;
+}
+@media (prefers-color-scheme:dark){ :root:not([data-theme="light"]){
+  --ground:#12171C; --surface:#1A2027; --surface-2:#222A32; --line:#2E3841;
+  --ink:#E8EAEC; --muted:#94A1AC; --accent:#63B0CE; --accent-soft:#1E3540;
+  --has:#E0675A; --hasnt:#4F9668; --win:#63B0CE; --dim:#4A5560;
+  --shadow:0 1px 2px rgba(0,0,0,.4),0 4px 16px rgba(0,0,0,.3); color-scheme:dark; } }
+:root[data-theme="dark"]{
+  --ground:#12171C; --surface:#1A2027; --surface-2:#222A32; --line:#2E3841;
+  --ink:#E8EAEC; --muted:#94A1AC; --accent:#63B0CE; --accent-soft:#1E3540;
+  --has:#E0675A; --hasnt:#4F9668; --win:#63B0CE; --dim:#4A5560;
+  --shadow:0 1px 2px rgba(0,0,0,.4),0 4px 16px rgba(0,0,0,.3); color-scheme:dark; }
+*{box-sizing:border-box}
+body{margin:0;background:var(--ground);color:var(--ink);font-family:var(--sans);font-size:16px;line-height:1.45}
+.wrap{max-width:1500px;margin:0 auto;padding-block:20px 28px;
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));
+  display:flex;flex-direction:column;gap:16px}
+header{border-bottom:1px solid var(--line);padding-bottom:12px}
+h1{font-size:26px;font-weight:600;margin:0;letter-spacing:-.01em}
+.sub{color:var(--muted);font-size:14px;margin:2px 0 0}
+.options{display:flex;align-items:center;flex-wrap:wrap;gap:10px 26px;background:var(--surface);border:1px solid var(--line);
+  border-radius:10px;padding:10px 14px;font-weight:500}
+.options label{display:flex;align-items:center;gap:8px;cursor:pointer}
+.options input{width:19px;height:19px;margin:0;accent-color:var(--accent)}
+.optlab{font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.09em;color:var(--muted)}
+.main{display:grid;grid-template-columns:minmax(0,1.75fr) minmax(290px,1fr);gap:16px;align-items:start}
+@media (max-width:1050px){.main{grid-template-columns:1fr}}
+.col{display:flex;flex-direction:column;gap:16px;min-width:0}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:10px;box-shadow:var(--shadow);
+  padding:14px;display:flex;flex-direction:column;gap:12px;min-width:0}
+.card h2{font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.09em;color:var(--muted);margin:0}
+.step{margin:0;padding:10px 12px;border-radius:7px;background:var(--accent-soft);font-size:17px;line-height:1.45;min-height:3.2em}
+.step b{font-weight:600}
+.treebox{overflow-x:auto}
+#tree{min-width:760px}
+#tree text{font-family:var(--sans)}
+#tree .mono{font-family:var(--mono)}
+.buttons{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+button{font:inherit;font-size:14px;font-weight:500;padding:8px 14px;border-radius:7px;border:1px solid var(--line);
+  background:var(--surface);color:var(--ink);cursor:pointer}
+button.primary{background:var(--accent);border-color:var(--accent);color:var(--surface)}
+button:disabled{opacity:.4;cursor:default}
+button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.counter{font-family:var(--mono);font-size:13px;color:var(--muted);margin-left:auto}
+.range{font-size:16px;margin:0}
+.field{display:flex;flex-direction:column;gap:6px}
+.field>label,.field .lab{font-size:14px;font-weight:600}
+select{font:inherit;font-size:15px;padding:7px 8px;border-radius:7px;border:1px solid var(--line);background:var(--surface);color:var(--ink);width:100%}
+.row{display:flex;align-items:center;gap:10px}
+.row input[type=range]{flex:1;min-width:0;accent-color:var(--accent)}
+.val{font-family:var(--mono);font-variant-numeric:tabular-nums;font-size:15px;min-width:5.6em;text-align:right}
+.desc{font-size:14px;color:var(--muted);margin:0}
+.sep{border:0;border-top:1px solid var(--line);margin:2px 0}
+.formal{display:none;color:var(--accent);font-weight:500}
+body.formal-on .formal{display:inline}
+.caveat{font-size:12.5px;color:var(--muted);margin:0}
+</style>
+
+<div class="wrap">
+  <header>
+    <h1>Which Plan?</h1>
+    <p class="sub">Build the tree one piece at a time, then fold it back to find the cheapest plan.</p>
+  </header>
+  <div class="options" role="group" aria-label="Options">
+    <span class="optlab">Options</span>
+    <label><input type="checkbox" id="formal"> Show the formal names</label>
+  </div>
+
+  <div class="main">
+    <div class="col">
+      <div class="card">
+        <h2 id="treeTitle">The decision</h2>
+        <p class="step" id="step" aria-live="polite"></p>
+        <div class="treebox"><svg id="tree" viewBox="0 0 1000 600" role="img" aria-label="Decision tree"></svg></div>
+        <div class="buttons">
+          <button id="back">Back</button>
+          <button class="primary" id="next">Next step</button>
+          <button id="all">Show every step</button>
+          <button id="restart">Start over</button>
+          <span class="counter" id="counter"></span>
+        </div>
+        <p class="range" id="range"></p>
+      </div>
+    </div>
+
+    <div class="col">
+      <div class="card">
+        <div class="field">
+          <label for="case">Situation</label>
+          <select id="case"></select>
+          <p class="desc" id="caseDesc"></p>
+        </div>
+        <div class="field">
+          <span class="lab" id="pLab"></span>
+          <div class="row"><input type="range" id="p" min="0.5" max="99.5" step="0.5" aria-label="How many have it"><span class="val" id="pV"></span></div>
+        </div>
+        <hr class="sep">
+        <div class="field">
+          <span class="lab"><span id="seLab"></span> <span class="formal">(sensitivity)</span></span>
+          <div class="row"><input type="range" id="se" min="10" max="100" step="1" aria-label="Sensitivity"><span class="val" id="seV"></span></div>
+        </div>
+        <div class="field">
+          <span class="lab"><span id="spLab"></span> <span class="formal">(specificity)</span></span>
+          <div class="row"><input type="range" id="sp" min="10" max="100" step="1" aria-label="Specificity"><span class="val" id="spV"></span></div>
+        </div>
+        <hr class="sep">
+        <div class="field">
+          <span class="lab">Cost of one test</span>
+          <div class="row"><input type="range" id="cTest" min="0" max="500" step="5" aria-label="Cost of one test"><span class="val" id="cTestV"></span></div>
+        </div>
+        <div class="field">
+          <span class="lab">Cost of treating one</span>
+          <div class="row"><input type="range" id="cTreat" min="0" max="3000" step="10" aria-label="Cost of treatment"><span class="val" id="cTreatV"></span></div>
+        </div>
+        <div class="field">
+          <span class="lab">Extra harm of treating one that didn't need it</span>
+          <div class="row"><input type="range" id="cHarm" min="0" max="3000" step="10" aria-label="Extra harm of unneeded treatment"><span class="val" id="cHarmV"></span></div>
+          <p class="desc" id="cHarmSay"></p>
+        </div>
+        <div class="field">
+          <span class="lab">Cost of missing one</span>
+          <div class="row"><input type="range" id="cMiss" min="0" max="10000" step="50" aria-label="Cost of a miss"><span class="val" id="cMissV"></span></div>
+          <p class="desc" id="cMissSay"></p>
+        </div>
+      </div>
+      <p class="caveat">Harms such as treatment complications and disease progression are converted to dollars here, which is a choice worth arguing about in class.</p>
+    </div>
+  </div>
+</div>
+
+<script>
+const CASES = [
+  {id:"hw-gulf", name:"Rescue transport from the Gulf Coast (heartworm)", noun:"dogs", one:"dog", dis:"heartworm",
+   question:"What's the protocol for every dog off a rescue transport from the Gulf Coast?",
+   desc:"Adult dogs with no preventive history. Treating means the adulticide protocol.",
+   p:15, se:90, sp:98, cTest:45, cTreat:1200, cHarm:300, cMiss:3000,
+   harmSay:"Complications and confinement for a dog that never had heartworm.", missSay:"Treated later, sicker, at higher risk and cost, and a source for mosquitoes meanwhile."},
+  {id:"hw-az", name:"Dogs born and raised in Arizona (heartworm)", noun:"dogs", one:"dog", dis:"heartworm",
+   question:"What's the protocol for healthy dogs born and raised in Arizona?",
+   desc:"Healthy local dogs at annual visits. Same test and treatment as the transport.",
+   p:1, se:90, sp:98, cTest:45, cTreat:1200, cHarm:300, cMiss:3000,
+   harmSay:"Complications and confinement for a dog that never had heartworm.", missSay:"Treated later, sicker, at higher risk and cost."},
+  {id:"rmsf", name:"Febrile dogs from an RMSF community", noun:"dogs", one:"dog", dis:"RMSF",
+   question:"What's the plan for a febrile dog from a community with recent human RMSF cases?",
+   desc:"The test is PCR on blood at the first visit. Treating means doxycycline now.",
+   p:20, se:35, sp:99, cTest:150, cTreat:60, cHarm:20, cMiss:4000,
+   harmSay:"A course of doxycycline a dog didn't need, and the stomach upset that can come with it.", missSay:"A dog that may need intensive care, or die."},
+  {id:"custom", name:"Your own situation", noun:"animals", one:"animal", dis:"the disease",
+   question:"What's the plan for animals like this one?", desc:"Set everything yourself.",
+   p:10, se:90, sp:90, cTest:50, cTreat:500, cHarm:200, cMiss:2000, harmSay:"", missSay:""},
+];
+const $ = id => document.getElementById(id);
+const S = {step:0};
+
+/* ---------- money and counts ---------- */
+const $f = v => "$" + Math.round(v).toLocaleString();
+/* Counts out of a base of 100, or 1,000 when 100 would need decimals. */
+function base(...ps){ return ps.every(p=>Math.abs(p*100-Math.round(p*100))<1e-6) ? 100 : 1000; }
+const inN = p => { const b = base(p); return `${Math.round(p*b).toLocaleString()} in ${b.toLocaleString()}`; };
+const pr = v => `p = ${+v.toFixed(3)}`;
+
+/* ---------- the tree: what each path costs one animal, then the fold-back averages ---------- */
+function model(){
+  const T = S.cTreat, H = S.cHarm, M = S.cMiss, C = S.cTest;
+  const leaf = {noneHas:M, noneNot:0, testHasPos:C+T, testHasNeg:C+M, testNotPos:C+T+H, testNotNeg:C, allHas:T, allNot:T+H};
+  const ev = {};
+  ev.testHas = S.se*leaf.testHasPos + (1-S.se)*leaf.testHasNeg;
+  ev.testNot = (1-S.sp)*leaf.testNotPos + S.sp*leaf.testNotNeg;
+  ev.test = S.p*ev.testHas + (1-S.p)*ev.testNot;
+  ev.none = S.p*leaf.noneHas + (1-S.p)*leaf.noneNot;
+  ev.all  = S.p*leaf.allHas + (1-S.p)*leaf.allNot;
+  const best = ["none","test","all"].reduce((a,b)=> ev[b] < ev[a]-1e-9 ? b : a);
+  return {leaf, ev, best};
+}
+function bestAt(p){ const keep = S.p; S.p = p; const b = model().best; S.p = keep; return b; }
+
+/* ---------- steps ---------- */
+const STEPS = ["options","has","test","costs","foldTestHas","foldTestNot","foldTest","foldNone","foldAll","decide"];
+const after = name => S.step >= STEPS.indexOf(name);
+
+/* ---------- drawing ---------- */
+function drawTree(){
+  const m = model(), c = S.c, formal = document.body.classList.contains("formal-on");
+  const xD = 40, xC1 = 290, xC2 = 520, xL = 735;
+  const rows = {noneHas:0, noneNot:1, testHasPos:2.45, testHasNeg:3.45, testNotPos:4.45, testNotNeg:5.45, allHas:6.9, allNot:7.9};
+  const Y = r => 34 + r*64;
+  const yC2has = (Y(rows.testHasPos)+Y(rows.testHasNeg))/2, yC2not = (Y(rows.testNotPos)+Y(rows.testNotNeg))/2;
+  const yNone = (Y(0)+Y(1))/2, yTest = (yC2has+yC2not)/2, yAll = (Y(rows.allHas)+Y(rows.allNot))/2;
+  const yD = (yNone+yTest+yAll)/3;
+  let h = "";
+  const decided = after("decide");
+  const col = (k, base="var(--ink)") => decided ? (m.best===k ? "var(--win)" : "var(--dim)") : base;
+  const branch = (x1,y1,x2,y2,above,below,stroke,w=2.5,labX)=>{
+    const xb = x1 + 34;
+    h += `<path d="M${x1} ${y1} L${xb} ${y2} L${x2} ${y2}" fill="none" style="stroke:${stroke}" stroke-width="${w}"/>`;
+    const lx = labX ?? (xb+x2)/2;
+    if (above) h += `<text x="${lx}" y="${y2-8}" text-anchor="middle" font-size="14" font-weight="600" style="fill:${stroke}">${above}</text>`;
+    if (below) h += `<text x="${lx}" y="${y2+18}" text-anchor="middle" font-size="13" style="fill:var(--muted)" class="mono">${below}</text>`;
+  };
+  const prune = (x,y)=>{ h += `<path d="M${x-6} ${y+9} L${x+2} ${y-9} M${x+4} ${y+9} L${x+12} ${y-9}" style="stroke:var(--ink)" stroke-width="2.5"/>`; };
+  const chance = (x,y,k)=>{ h += `<circle cx="${x}" cy="${y}" r="13" style="fill:var(--surface);stroke:${col(k)}" stroke-width="2.5"/>`; };
+  const evBox = (x,y,v,k,perOne)=>{
+    const txt = `${formal?"EV ":""}${$f(v)}${perOne?" per "+c.one:""}`;
+    const w = txt.length*8.2+16;
+    h += `<rect x="${x-w/2}" y="${y+18}" width="${w}" height="24" rx="5" style="fill:var(--accent-soft);stroke:${col(k,"var(--accent)")}" stroke-width="1.5"/>`;
+    h += `<text x="${x}" y="${y+35}" text-anchor="middle" font-size="13.5" font-weight="600" style="fill:var(--ink)" class="mono">${txt}</text>`;
+  };
+  const leafNode = (y,label,cost,k,parts)=>{
+    h += `<path d="M${xL} ${y} L${xL+14} ${y-9} L${xL+14} ${y+9} Z" style="fill:${col(k)}"/>`;
+    if (after("costs")){
+      h += `<text x="${xL+24}" y="${y-2}" font-size="14" style="fill:${col(k)}">${label}</text>`;
+      h += `<text x="${xL+24}" y="${y+16}" font-size="13" style="fill:var(--muted)" class="mono">${$f(cost)}<tspan class="sans" style="font-family:var(--sans)">  ${parts}</tspan></text>`;
+    }
+  };
+  const planLab = {none:"Don't test, don't treat", test:"Test, treat positives", all:"Treat all, no test"};
+  [["none",yNone],["test",yTest],["all",yAll]].forEach(([k,y])=>{
+    branch(xD+14, yD, xC1-13, y, planLab[k], "", col(k), decided && m.best===k ? 4 : 2.5, (xD+48+xC1)/2+10);
+    if (decided && m.best!==k) prune((xD+xC1)/2+40, y);
+  });
+  h += `<rect x="${xD-14}" y="${yD-14}" width="28" height="28" style="fill:var(--surface);stroke:var(--ink)" stroke-width="2.5"/>`;
+  if (formal) h += `<text x="${xD}" y="${yD+32}" text-anchor="middle" font-size="11" style="fill:var(--accent)">decision</text>`;
+  if (!after("has")){
+    [yNone,yTest,yAll].forEach(y=>{ h += `<text x="${xC1}" y="${y+5}" font-size="16" style="fill:var(--muted)">?</text>`; });
+    $("tree").innerHTML = h; return;
+  }
+  const pHas = formal ? pr(S.p) : inN(S.p), pNot = formal ? pr(1-S.p) : inN(1-S.p);
+  chance(xC1, yNone, "none");
+  branch(xC1+13, yNone, xL, Y(0), `has ${c.dis}`, pHas, col("none","var(--has)"));
+  branch(xC1+13, yNone, xL, Y(1), "doesn't", pNot, col("none","var(--hasnt)"));
+  leafNode(Y(0), "Missed", m.leaf.noneHas, "none", "missed");
+  leafNode(Y(1), "Fine, nothing done", 0, "none", "");
+  chance(xC1, yAll, "all");
+  branch(xC1+13, yAll, xL, Y(rows.allHas), `has ${c.dis}`, pHas, col("all","var(--has)"));
+  branch(xC1+13, yAll, xL, Y(rows.allNot), "doesn't", pNot, col("all","var(--hasnt)"));
+  leafNode(Y(rows.allHas), "Treated, needed it", m.leaf.allHas, "all", "treatment");
+  leafNode(Y(rows.allNot), "Treated, didn't need it", m.leaf.allNot, "all", "treatment + harm");
+  chance(xC1, yTest, "test");
+  branch(xC1+13, yTest, xC2-13, yC2has, `has ${c.dis}`, pHas, col("test","var(--has)"));
+  branch(xC1+13, yTest, xC2-13, yC2not, "doesn't", pNot, col("test","var(--hasnt)"));
+  chance(xC2, yC2has, "test"); chance(xC2, yC2not, "test");
+  if (after("test")){
+    const fp = v => formal ? pr(v) : inN(v);
+    branch(xC2+13, yC2has, xL, Y(rows.testHasPos), "tests positive", fp(S.se), col("test"));
+    branch(xC2+13, yC2has, xL, Y(rows.testHasNeg), "tests negative", fp(1-S.se), col("test"));
+    branch(xC2+13, yC2not, xL, Y(rows.testNotPos), "tests positive", fp(1-S.sp), col("test"));
+    branch(xC2+13, yC2not, xL, Y(rows.testNotNeg), "tests negative", fp(S.sp), col("test"));
+    leafNode(Y(rows.testHasPos), "Treated, needed it", m.leaf.testHasPos, "test", "test + treatment");
+    leafNode(Y(rows.testHasNeg), "Missed", m.leaf.testHasNeg, "test", "test + missed");
+    leafNode(Y(rows.testNotPos), "Treated, didn't need it", m.leaf.testNotPos, "test", "test + treatment + harm");
+    leafNode(Y(rows.testNotNeg), "Fine, test only", m.leaf.testNotNeg, "test", "test");
+  } else {
+    h += `<text x="${xC2+24}" y="${yC2has+5}" font-size="16" style="fill:var(--muted)">?</text><text x="${xC2+24}" y="${yC2not+5}" font-size="16" style="fill:var(--muted)">?</text>`;
+  }
+  if (after("foldTestHas")) evBox(xC2, yC2has, m.ev.testHas, "test", false);
+  if (after("foldTestNot")) evBox(xC2, yC2not, m.ev.testNot, "test", false);
+  if (after("foldTest")) evBox(xC1, yTest, m.ev.test, "test", true);
+  if (after("foldNone")) evBox(xC1, yNone, m.ev.none, "none", true);
+  if (after("foldAll")) evBox(xC1, yAll, m.ev.all, "all", true);
+  $("tree").innerHTML = h;
+}
+
+/* ---------- words for each step ---------- */
+function stepText(){
+  const m = model(), c = S.c, n = c.noun, d = c.dis, formal = document.body.classList.contains("formal-on");
+  const name = STEPS[S.step], per = v => `${$f(v)} per ${c.one}`, evw = formal ? " (the expected value at this chance node)" : "";
+  const split = p => { const b = base(p), a = Math.round(p*b); return [b, a, b-a]; };
+  if (name==="options") return `<b>${c.question}</b> There are three plans. The square is where you choose. Which do you think is cheapest overall? Press <b>Next step</b>.`;
+  if (name==="has") return `Each circle is where chance takes over. Under every plan, some ${n} have ${d} and some don't. Out of ${n} like these, <b>${inN(S.p)}</b> have it.`;
+  if (name==="test") return `If you test, chance acts again, because the test can be right or wrong. Of ${n} with ${d}, <b>${inN(S.se)}</b> test positive. Of ${n} without it, <b>${inN(1-S.sp)}</b> test positive anyway.`;
+  if (name==="costs") return `Every path ends in a cost for one ${c.one}. A test costs ${$f(S.cTest)}, treatment ${$f(S.cTreat)}, treating one that didn't need it adds ${$f(S.cHarm)} of harm, and missing one costs ${$f(S.cMiss)}. Now fold the tree back, starting from the right.`;
+  if (name==="foldTestHas"){ const [b,a,z] = split(S.se), tot = a*m.leaf.testHasPos + z*m.leaf.testHasNeg;
+    return `Start at the far right. Of ${b.toLocaleString()} ${n} with ${d} that get tested, ${a.toLocaleString()} test positive and are treated (${$f(m.leaf.testHasPos)} each) and ${z.toLocaleString()} are missed (${$f(m.leaf.testHasNeg)} each). That's ${$f(tot)} for the ${b.toLocaleString()}, or <b>${per(m.ev.testHas)}</b>${evw}.`; }
+  if (name==="foldTestNot"){ const [b,a,z] = split(1-S.sp), tot = a*m.leaf.testNotPos + z*m.leaf.testNotNeg;
+    return `Of ${b.toLocaleString()} ${n} without ${d} that get tested, ${a.toLocaleString()} test positive and are treated for nothing (${$f(m.leaf.testNotPos)} each) and ${z.toLocaleString()} test negative (${$f(m.leaf.testNotNeg)} each). That's ${$f(tot)} for the ${b.toLocaleString()}, or <b>${per(m.ev.testNot)}</b>${evw}.`; }
+  if (name==="foldTest"){ const [b,a,z] = split(S.p);
+    return `Now the circle for testing. Of ${b.toLocaleString()} ${n} tested, ${a.toLocaleString()} have ${d} (averaging ${$f(m.ev.testHas)}) and ${z.toLocaleString()} don't (averaging ${$f(m.ev.testNot)}). Testing works out to <b>${per(m.ev.test)}</b>${evw}.`; }
+  if (name==="foldNone"){ const [b,a,z] = split(S.p);
+    return `Doing nothing: of ${b.toLocaleString()} ${n}, ${a.toLocaleString()} have ${d} and are missed (${$f(S.cMiss)} each) and ${z.toLocaleString()} are fine ($0). That's <b>${per(m.ev.none)}</b>${evw}.`; }
+  if (name==="foldAll"){ const [b,a,z] = split(S.p);
+    return `Treating all: of ${b.toLocaleString()} ${n}, ${a.toLocaleString()} needed it (${$f(m.leaf.allHas)} each) and ${z.toLocaleString()} didn't (${$f(m.leaf.allNot)} each). That's <b>${per(m.ev.all)}</b>${evw}.`; }
+  const lab = {none:"don't test, don't treat", test:"test, treat positives", all:"treat all, no test"};
+  return `Back at the square, pick the cheapest: <b>${lab[m.best]}</b> at ${per(m.ev[m.best])}. The other branches get crossed off. Was that your guess? Now move the slider for how many have it and watch the choice change.`;
+}
+function rangeText(){
+  if (!after("decide")) return "";
+  const m = model(), lab = {none:"Not testing or treating", test:"Testing", all:"Treating everyone"};
+  let lo = S.p, hi = S.p;
+  while (lo > 0.0005 && bestAt(lo-0.0005)===m.best) lo -= 0.0005;
+  while (hi < 0.9995 && bestAt(hi+0.0005)===m.best) hi += 0.0005;
+  const f = p => p <= 0.001 ? "0" : p >= 0.999 ? "100" : `${+(p*100).toFixed(1)}`;
+  return `${lab[m.best]} stays the best plan from <b>${f(lo)}</b> to <b>${f(hi)}</b> in 100 ${S.c.noun} like these. Those edges are the move-on and act lines from Sure Enough?, worked out instead of set by gut.`;
+}
+
+/* ---------- render and controls ---------- */
+function render(){
+  const c = S.c;
+  $("pLab").textContent = `Before testing: how many of 100 ${c.noun} like these have ${c.dis}?`;
+  $("pV").textContent = inN(S.p);
+  $("seLab").textContent = `Out of 100 ${c.noun} with ${c.dis}, the test catches`;
+  $("spLab").textContent = `Out of 100 ${c.noun} without ${c.dis}, it clears`;
+  $("seV").textContent = Math.round(S.se*100); $("spV").textContent = Math.round(S.sp*100);
+  $("cTestV").textContent = $f(S.cTest); $("cTreatV").textContent = $f(S.cTreat); $("cHarmV").textContent = $f(S.cHarm); $("cMissV").textContent = $f(S.cMiss);
+  $("cHarmSay").textContent = c.harmSay; $("cMissSay").textContent = c.missSay;
+  $("treeTitle").textContent = c.question;
+  drawTree();
+  $("step").innerHTML = stepText();
+  $("range").innerHTML = rangeText();
+  $("counter").textContent = `step ${S.step+1} of ${STEPS.length}`;
+  $("back").disabled = S.step===0; $("next").disabled = S.step===STEPS.length-1;
+}
+function loadCase(c){
+  S.c = c; S.p = c.p/100; S.se = c.se/100; S.sp = c.sp/100;
+  S.cTest = c.cTest; S.cTreat = c.cTreat; S.cHarm = c.cHarm; S.cMiss = c.cMiss; S.step = 0;
+  $("p").value = c.p; $("se").value = c.se; $("sp").value = c.sp;
+  ["cTest","cTreat","cHarm","cMiss"].forEach(k=>$(k).value = c[k]);
+  $("caseDesc").textContent = c.desc;
+  render();
+}
+$("case").innerHTML = CASES.map(c=>`<option value="${c.id}">${c.name}</option>`).join("");
+$("case").addEventListener("change", e=>loadCase(CASES.find(c=>c.id===e.target.value)));
+$("p").addEventListener("input", e=>{ S.p = +e.target.value/100; render(); });
+$("se").addEventListener("input", e=>{ S.se = +e.target.value/100; render(); });
+$("sp").addEventListener("input", e=>{ S.sp = +e.target.value/100; render(); });
+["cTest","cTreat","cHarm","cMiss"].forEach(k=>$(k).addEventListener("input", e=>{ S[k] = +e.target.value; render(); }));
+$("next").addEventListener("click", ()=>{ S.step = Math.min(S.step+1, STEPS.length-1); render(); });
+$("back").addEventListener("click", ()=>{ S.step = Math.max(S.step-1, 0); render(); });
+$("all").addEventListener("click", ()=>{ S.step = STEPS.length-1; render(); });
+$("restart").addEventListener("click", ()=>{ S.step = 0; render(); });
+$("formal").addEventListener("change", e=>{ document.body.classList.toggle("formal-on", e.target.checked); render(); });
+loadCase(CASES[0]);
+</script>
+
+</body></html>

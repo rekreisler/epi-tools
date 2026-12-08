@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Epi Tools</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&display=swap">
+<style>
+:root{
+  --ground:#F7F6F3; --surface:#FFFFFF; --line:#DCD8D0;
+  --ink:#1A2229; --muted:#6B7780; --accent:#2F6F8F;
+  --shadow:0 1px 2px rgba(26,34,41,.06),0 4px 16px rgba(26,34,41,.06);
+}
+@media (prefers-color-scheme:dark){
+  :root:not([data-theme="light"]){
+    --ground:#12171C; --surface:#1A2027; --line:#2E3841;
+    --ink:#E8EAEC; --muted:#94A1AC; --accent:#63B0CE;
+    --shadow:0 1px 2px rgba(0,0,0,.4),0 4px 16px rgba(0,0,0,.3);
+    color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --ground:#12171C; --surface:#1A2027; --line:#2E3841;
+  --ink:#E8EAEC; --muted:#94A1AC; --accent:#63B0CE;
+  --shadow:0 1px 2px rgba(0,0,0,.4),0 4px 16px rgba(0,0,0,.3);
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--ground);color:var(--ink);font-family:"IBM Plex Sans",system-ui,-apple-system,sans-serif;font-size:16px;line-height:1.5}
+.wrap{max-width:880px;margin:0 auto;padding:32px 16px 48px}
+h1{font-size:28px;font-weight:600;margin:0 0 4px;letter-spacing:-.01em}
+.sub{color:var(--muted);margin:0 0 28px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:14px}
+a.card{display:block;text-decoration:none;color:inherit;background:var(--surface);border:1px solid var(--line);
+  border-radius:10px;box-shadow:var(--shadow);padding:16px}
+a.card:hover,a.card:focus-visible{border-color:var(--accent);outline:none}
+a.card h2{font-size:18px;font-weight:600;margin:0 0 6px;color:var(--accent)}
+a.card p{margin:0;font-size:15px;color:var(--muted)}
+footer{margin-top:36px;font-size:13px;color:var(--muted)}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Epi Tools</h1>
+  <p class="sub">Interactive tools for teaching veterinary epidemiology and clinical reasoning.</p>
+  <div class="grid">
+    <a class="card" href="sure-enough/"><h2>Sure Enough?</h2><p>Work a patient through one or two tests and decide whether to move on, keep looking, or act.</p></a>
+    <a class="card" href="test-bench/"><h2>Test Bench</h2><p>Change a test's accuracy, combine two tests, or move a cutoff, and watch what a result means.</p></a>
+    <a class="card" href="which-plan/"><h2>Which Plan?</h2><p>Build a decision tree step by step and fold it back to compare testing, treating, and doing nothing.</p></a>
+    <a class="card" href="seir-play-yard/"><h2>SEIR Play Yard</h2><p>Run an outbreak in a shelter kennel and see which arrow to change to stop it.</p></a>
+  </div>
+  <footer>Rachael Kreisler, VMD, MSCE, DACVPM (Epidemiology)</footer>
+</div>
+</body>
+</html>

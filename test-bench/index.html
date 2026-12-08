@@ -1,0 +1,308 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>Test Bench</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap">
+<style>
+/* Layout: companion to Sure Enough? Left: live readout (counts table and where each result lands).
+   Right: three ways to set the test (one test, two tests, move the cutoff). Everything updates as you drag. */
+:root{
+  --ground:#F7F6F3; --surface:#FFFFFF; --surface-2:#EFEDE8; --line:#DCD8D0;
+  --ink:#1A2229; --muted:#6B7780; --accent:#2F6F8F; --accent-soft:#E2EDF2;
+  --sick:#B3392C; --well:#7A8A96; --pos:#1A2229; --pos-bg:#F3DCD8; --neg-bg:#DDEBE1;
+  --shadow:0 1px 2px rgba(26,34,41,.06),0 4px 16px rgba(26,34,41,.06);
+  --sans:"IBM Plex Sans",system-ui,-apple-system,sans-serif; --mono:"IBM Plex Mono",ui-monospace,Menlo,monospace;
+}
+@media (prefers-color-scheme:dark){ :root:not([data-theme="light"]){
+  --ground:#12171C; --surface:#1A2027; --surface-2:#222A32; --line:#2E3841;
+  --ink:#E8EAEC; --muted:#94A1AC; --accent:#63B0CE; --accent-soft:#1E3540;
+  --sick:#E0675A; --well:#9AA8B3; --pos:#F2F4F5; --pos-bg:#3A2523; --neg-bg:#1F3327;
+  --shadow:0 1px 2px rgba(0,0,0,.4),0 4px 16px rgba(0,0,0,.3); color-scheme:dark; } }
+:root[data-theme="dark"]{
+  --ground:#12171C; --surface:#1A2027; --surface-2:#222A32; --line:#2E3841;
+  --ink:#E8EAEC; --muted:#94A1AC; --accent:#63B0CE; --accent-soft:#1E3540;
+  --sick:#E0675A; --well:#9AA8B3; --pos:#F2F4F5; --pos-bg:#3A2523; --neg-bg:#1F3327;
+  --shadow:0 1px 2px rgba(0,0,0,.4),0 4px 16px rgba(0,0,0,.3); color-scheme:dark; }
+*{box-sizing:border-box}
+body{margin:0;background:var(--ground);color:var(--ink);font-family:var(--sans);font-size:16px;line-height:1.45}
+.wrap{max-width:1400px;margin:0 auto;padding-block:20px 28px;
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));
+  display:flex;flex-direction:column;gap:16px}
+header{border-bottom:1px solid var(--line);padding-bottom:12px;display:flex;justify-content:space-between;align-items:baseline;gap:16px;flex-wrap:wrap}
+h1{font-size:26px;font-weight:600;margin:0;letter-spacing:-.01em}
+.sub{color:var(--muted);font-size:14px;margin:2px 0 0}
+a{color:var(--accent)}
+.options{display:flex;align-items:center;flex-wrap:wrap;gap:10px 26px;background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:10px 14px;font-weight:500}
+.options label{display:flex;align-items:center;gap:8px;cursor:pointer}
+.options input{width:19px;height:19px;margin:0;accent-color:var(--accent)}
+.optlab{font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.09em;color:var(--muted)}
+.main{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(300px,1fr);gap:16px;align-items:start}
+@media (max-width:980px){.main{grid-template-columns:1fr}}
+.col{display:flex;flex-direction:column;gap:16px;min-width:0}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:10px;box-shadow:var(--shadow);padding:14px;display:flex;flex-direction:column;gap:12px;min-width:0}
+.card h2{font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.09em;color:var(--muted);margin:0}
+.tablewrap{overflow-x:auto}
+table{border-collapse:separate;border-spacing:4px;width:100%;min-width:420px;font-size:15px}
+th{font-weight:600;font-size:13.5px;color:var(--muted);text-align:center;padding:4px}
+th.rowh{text-align:right}
+td{text-align:center;padding:10px 6px;border-radius:7px;font-family:var(--mono);font-size:22px;font-weight:600;font-variant-numeric:tabular-nums}
+td small{display:block;font-family:var(--sans);font-size:12.5px;font-weight:500;color:var(--muted)}
+td.pos{background:var(--pos-bg)} td.neg{background:var(--neg-bg)} td.tot{background:var(--surface-2);font-size:17px}
+svg{display:block;width:100%;height:auto}
+.say{font-size:16px;margin:0}
+#dots{width:100%;height:auto;display:block}
+.legend{display:flex;gap:16px;flex-wrap:wrap;font-size:13px;color:var(--muted)}
+.legend span{display:flex;align-items:center;gap:6px}
+.sw{width:13px;height:13px;border-radius:50%;display:inline-block}
+.say b{font-family:var(--mono)}
+.tabs{display:flex;border:1px solid var(--line);border-radius:8px;overflow:hidden}
+.tabs button{flex:1;font:inherit;font-size:14px;font-weight:600;padding:9px 8px;border:0;background:var(--surface);color:var(--ink);cursor:pointer}
+.tabs button[aria-selected="true"]{background:var(--accent);color:var(--surface)}
+.tabs button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.field{display:flex;flex-direction:column;gap:6px}
+.field .lab{font-size:14px;font-weight:600}
+.row{display:flex;align-items:center;gap:10px}
+.row input[type=range]{flex:1;min-width:0;accent-color:var(--accent)}
+input[type=range]:disabled{opacity:.45}
+.val{font-family:var(--mono);font-variant-numeric:tabular-nums;font-size:15px;min-width:4.6em;text-align:right}
+.desc{font-size:14px;color:var(--muted);margin:0}
+.combo{font-size:15px;margin:0;padding:9px 11px;border-radius:7px;background:var(--accent-soft)}
+.seg{display:flex;gap:8px;flex-wrap:wrap}
+.seg label{display:flex;align-items:center;gap:6px;font-weight:500;cursor:pointer;padding:6px 10px;border:1px solid var(--line);border-radius:7px}
+.seg input{accent-color:var(--accent)}
+.sep{border:0;border-top:1px solid var(--line);margin:2px 0}
+.formal{display:none;color:var(--accent);font-weight:500}
+body.formal-on .formal{display:inline}
+.caveat{font-size:12.5px;color:var(--muted);margin:0}
+#dist text{font-family:var(--sans)}
+</style>
+
+<div class="wrap">
+  <header>
+    <div>
+      <h1>Test Bench</h1>
+      <p class="sub">Change the test and watch what a positive or a negative would mean, as you drag.</p>
+    </div>
+    <a href="../sure-enough/" target="_blank" rel="noopener">Back to Sure Enough?</a>
+  </header>
+  <div class="options" role="group" aria-label="Options">
+    <span class="optlab">Options</span>
+    <label><input type="checkbox" id="k1000"> Use 1,000 animals</label>
+    <label><input type="checkbox" id="formal"> Show the formal names</label>
+  </div>
+
+  <div class="main">
+    <div class="col">
+      <div class="card">
+        <h2>What happens to <span id="nWord">100</span> animals like your patient</h2>
+        <div class="tablewrap"><table aria-label="Counts by true status and test result">
+          <thead><tr><th></th><th>Have it</th><th>Don't have it</th><th>Total</th></tr></thead>
+          <tbody>
+            <tr><th class="rowh">Test positive</th><td class="pos" id="tp"></td><td class="pos" id="fp"></td><td class="tot" id="tpos"></td></tr>
+            <tr><th class="rowh">Test negative</th><td class="neg" id="fn"></td><td class="neg" id="tn"></td><td class="tot" id="tneg"></td></tr>
+            <tr><th class="rowh">Total</th><td class="tot" id="thas"></td><td class="tot" id="tnot"></td><td class="tot" id="tall"></td></tr>
+          </tbody>
+        </table></div>
+        <svg id="bar" viewBox="0 0 1000 170" role="img" aria-label="Where a positive or negative result would leave you"></svg>
+        <p class="say" id="say"></p>
+      </div>
+      <div class="card">
+        <h2>The same animals, one dot each</h2>
+        <svg id="dots" role="img" aria-label="Grid of animals, with and without the disease, with a solid ring if they test positive and a dashed ring if negative"></svg>
+        <div class="legend">
+          <span><i class="sw" style="background:var(--sick)"></i>with the disease</span>
+          <span><i class="sw" style="background:var(--well)"></i>without the disease</span>
+          <span><i class="sw" style="background:transparent;border:2.5px solid var(--pos)"></i>tests positive</span>
+          <span><i class="sw" style="background:transparent;border:2.5px dashed var(--accent)"></i>tests negative</span>
+        </div>
+      </div>
+      <div class="card" id="distCard" hidden>
+        <h2>Test values in animals with and without the disease</h2>
+        <svg id="dist" viewBox="0 0 1000 300" role="img" aria-label="Two overlapping distributions of test values with a cutoff line"></svg>
+        <p class="desc" id="distSay"></p>
+      </div>
+    </div>
+
+    <div class="col">
+      <div class="card">
+        <div class="field">
+          <span class="lab">Before testing: how many of 100 animals like your patient have the disease? <span class="formal">(prevalence, pretest probability)</span></span>
+          <div class="row"><input type="range" id="p" min="0.5" max="99.5" step="0.5" value="10" aria-label="Starting point"><span class="val" id="pV"></span></div>
+        </div>
+        <hr class="sep">
+        <div class="tabs" role="tablist">
+          <button role="tab" id="tab1" aria-selected="true">One test</button>
+          <button role="tab" id="tab2" aria-selected="false">Two tests</button>
+          <button role="tab" id="tab3" aria-selected="false">Move the cutoff</button>
+        </div>
+
+        <div id="pane1" class="field">
+          <span class="lab">Out of 100 with the disease, it catches <span class="formal">(sensitivity)</span></span>
+          <div class="row"><input type="range" id="se1" min="10" max="100" step="1" value="90" aria-label="Sensitivity"><span class="val" id="se1V"></span></div>
+          <span class="lab">Out of 100 without it, it clears <span class="formal">(specificity)</span></span>
+          <div class="row"><input type="range" id="sp1" min="10" max="100" step="1" value="90" aria-label="Specificity"><span class="val" id="sp1V"></span></div>
+          <p class="desc">Try lowering only one of them, then only the other, and watch which arrow moves.</p>
+        </div>
+
+        <div id="pane2" class="field" hidden>
+          <span class="lab">Test A catches / clears</span>
+          <div class="row"><input type="range" id="seA" min="10" max="100" step="1" value="90" aria-label="Test A sensitivity"><span class="val" id="seAV"></span></div>
+          <div class="row"><input type="range" id="spA" min="10" max="100" step="1" value="85" aria-label="Test A specificity"><span class="val" id="spAV"></span></div>
+          <span class="lab">Test B catches / clears</span>
+          <div class="row"><input type="range" id="seB" min="10" max="100" step="1" value="85" aria-label="Test B sensitivity"><span class="val" id="seBV"></span></div>
+          <div class="row"><input type="range" id="spB" min="10" max="100" step="1" value="90" aria-label="Test B specificity"><span class="val" id="spBV"></span></div>
+          <span class="lab">How you combine them</span>
+          <div class="seg" role="radiogroup" aria-label="How to combine the tests">
+            <label><input type="radio" name="combo" value="serial" checked> Call it positive only if both are positive <span class="formal">(serial)</span></label>
+            <label><input type="radio" name="combo" value="parallel"> Call it positive if either is positive <span class="formal">(parallel)</span></label>
+          </div>
+          <p class="combo" id="comboSay"></p>
+        </div>
+
+        <div id="pane3" class="field" hidden>
+          <span class="lab">How different are the values in animals with and without the disease?</span>
+          <div class="row"><input type="range" id="sep" min="0.3" max="4" step="0.05" value="2" aria-label="Separation"><span class="val" id="sepV"></span></div>
+          <span class="lab">Where you draw the line for calling it positive <span class="formal">(cutoff)</span></span>
+          <div class="row"><input type="range" id="cut" min="-3" max="7" step="0.05" value="1" aria-label="Cutoff"><span class="val" id="cutV"></span></div>
+          <p class="combo" id="cutSay"></p>
+        </div>
+      </div>
+      <p class="caveat">Two tests are treated as independent, which real tests often are not: two tests that measure the same thing tend to make the same mistakes, so combining them helps less than this shows.</p>
+    </div>
+  </div>
+</div>
+
+<script>
+const $ = id => document.getElementById(id);
+const S = {tab:1};
+const pct = x => { const v = x*100; if (v<=0) return "0%"; if (v<1) return v<0.1?"<0.1%":v.toFixed(1)+"%"; if (v>99.5&&v<100) return ">99%"; if (v<10) return (Math.round(v*10)/10)+"%"; return Math.round(v)+"%"; };
+const nf = p => p >= 0.01 ? `${+(p*100).toFixed(1)} in 100` : `${Math.round(p*1000)} in 1,000`;
+/* Normal distribution function, Abramowitz and Stegun 7.1.26 */
+function Phi(z){ const t = 1/(1+0.3275911*Math.abs(z)/Math.SQRT2);
+  const y = 1 - (((((1.061405429*t - 1.453152027)*t) + 1.421413741)*t - 0.284496736)*t + 0.254829592)*t*Math.exp(-z*z/2);
+  return z >= 0 ? (1+y)/2 : (1-y)/2; }
+
+/* The test that feeds the readout, from whichever tab is open */
+function currentTest(){
+  if (S.tab===1) return {se:+$("se1").value/100, sp:+$("sp1").value/100};
+  if (S.tab===2){
+    const a = {se:+$("seA").value/100, sp:+$("spA").value/100}, b = {se:+$("seB").value/100, sp:+$("spB").value/100};
+    const serial = document.querySelector('input[name="combo"]:checked').value==="serial";
+    return serial ? {se:a.se*b.se, sp:1-(1-a.sp)*(1-b.sp), a, b, serial} : {se:1-(1-a.se)*(1-b.se), sp:a.sp*b.sp, a, b, serial};
+  }
+  const d = +$("sep").value, c = +$("cut").value;
+  return {se:1-Phi(c-d), sp:Phi(c), d, c};
+}
+
+function drawBar(p, pp, pn){
+  const X = v => 40 + v*920, y0 = 70, y1 = 98, ym = (y0+y1)/2;
+  let h = `<defs><marker id="aP" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10Z" style="fill:var(--sick)"/></marker>
+    <marker id="aN" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10Z" style="fill:var(--accent)"/></marker></defs>`;
+  h += `<rect x="40" y="${y0}" width="920" height="${y1-y0}" rx="4" style="fill:var(--surface-2);stroke:var(--line)"/>`;
+  [0,.25,.5,.75,1].forEach(v=>{ h += `<text x="${X(v)}" y="160" text-anchor="middle" font-size="12" style="fill:var(--muted);font-family:var(--mono)">${v*100}%</text>`; });
+  const arc = (to, up, col, mk, lab)=>{
+    const xs = X(p), xe = X(to), yb = up ? y0 : y1, dir = up?-1:1, span = Math.abs(xe-xs), lift = Math.min(50, 14+span*.1);
+    if (span > 8) h += `<path d="M${xs} ${yb} Q${(xs+xe)/2} ${yb+dir*lift*2} ${xe} ${yb}" fill="none" style="stroke:${col}" stroke-width="2.5" marker-end="url(#${mk})"/>`;
+    h += `<circle cx="${xe}" cy="${ym}" r="7" style="fill:${col};stroke:var(--surface)" stroke-width="2"/>`;
+    const anc = xe < 110 ? "start" : xe > 890 ? "end" : "middle";
+    h += `<text x="${xe}" y="${up ? yb-lift-6 : yb+lift+16}" text-anchor="${anc}" font-size="14" font-weight="600" style="fill:${col};font-family:var(--sans)">${lab}</text>`;
+  };
+  if (pp!=null) arc(pp, true, "var(--sick)", "aP", `if positive ${pct(pp)}`);
+  if (pn!=null) arc(pn, false, "var(--accent)", "aN", `if negative ${pct(pn)}`);
+  h += `<circle cx="${X(p)}" cy="${ym}" r="8" style="fill:var(--surface);stroke:var(--ink)" stroke-width="3"/>`;
+  const left = X(p) > 170;
+  h += `<text x="${left?X(p)-14:X(p)+14}" y="${y0-8}" text-anchor="${left?"end":"start"}" font-size="14" font-weight="600" style="fill:var(--ink);font-family:var(--sans)">before testing ${pct(p)}</text>`;
+  $("bar").innerHTML = h;
+}
+
+function drawDist(t){
+  const d = t.d, c = t.c, lo = -3.5, hi = d + 3.5, L = 40, R = 960, B = 240, T = 30;
+  const X = v => L + (v-lo)/(hi-lo)*(R-L), pdf = (v,m) => Math.exp(-(v-m)*(v-m)/2)/Math.sqrt(2*Math.PI);
+  const Y = y => B - y/0.42*(B-T);
+  const curve = (m, from, to) => { let s = ""; const n = 120; for (let i=0;i<=n;i++){ const v = from + (to-from)*i/n; s += `${i?"L":"M"}${X(v).toFixed(1)} ${Y(pdf(v,m)).toFixed(1)}`; } return s; };
+  const area = (m, from, to) => `${curve(m,from,to)} L${X(to)} ${B} L${X(from)} ${B} Z`;
+  const cc = Math.max(lo, Math.min(hi, c));
+  let h = "";
+  // shaded mistakes: animals without the disease above the line (false positives), with the disease below it (missed)
+  h += `<path d="${area(0, cc, hi)}" style="fill:var(--well)" opacity=".35"/>`;
+  h += `<path d="${area(d, lo, cc)}" style="fill:var(--sick)" opacity=".3"/>`;
+  h += `<path d="${curve(0, lo, hi)}" fill="none" style="stroke:var(--well)" stroke-width="3"/>`;
+  h += `<path d="${curve(d, lo, hi)}" fill="none" style="stroke:var(--sick)" stroke-width="3"/>`;
+  h += `<line x1="${L}" x2="${R}" y1="${B}" y2="${B}" style="stroke:var(--line)"/>`;
+  h += `<line x1="${X(cc)}" x2="${X(cc)}" y1="${T-10}" y2="${B+6}" style="stroke:var(--ink)" stroke-width="3"/>`;
+  h += `<text x="${X(cc)}" y="${T-14}" text-anchor="middle" font-size="13" font-weight="600" style="fill:var(--ink)">cutoff</text>`;
+  h += `<text x="${X(cc)+8}" y="${B+26}" font-size="13" style="fill:var(--muted)">called positive →</text>`;
+  h += `<text x="${X(cc)-8}" y="${B+26}" text-anchor="end" font-size="13" style="fill:var(--muted)">← called negative</text>`;
+  h += `<text x="${X(0)}" y="${Y(pdf(0,0))-8}" text-anchor="middle" font-size="13.5" font-weight="600" style="fill:var(--well)">without the disease</text>`;
+  h += `<text x="${X(d)}" y="${Y(pdf(d,d))-8 - (d<1.2?18:0)}" text-anchor="middle" font-size="13.5" font-weight="600" style="fill:var(--sick)">with the disease</text>`;
+  h += `<text x="${(L+R)/2}" y="${B+50}" text-anchor="middle" font-size="12.5" style="fill:var(--muted)">test value (higher means more likely diseased)</text>`;
+  $("dist").innerHTML = h;
+  $("distSay").innerHTML = `Shaded red: animals with the disease that fall below the line and get missed. Shaded grey: animals without it that fall above the line and get called positive. Moving the line shrinks one shaded area and grows the other. Pulling the curves apart is the only way to shrink both, and that takes a better test, not a different line.`;
+}
+
+/* Dot grid. Each dot keeps a fixed place in a shuffled order, so dragging a slider recolors
+   or rings a few dots instead of reshuffling the whole grid. */
+function order(N){ let s = 12345 + N; const r = ()=>{ s = (s*1664525+1013904223)>>>0; return s/4294967296; };
+  const o = [...Array(N).keys()]; for (let i=N-1;i>0;i--){ const j = Math.floor(r()*(i+1)); [o[i],o[j]] = [o[j],o[i]]; } return o; }
+const ORD = {100:order(100), 1000:order(1000)};
+function drawDots(N, has, tp, fp){
+  const cols = N===100 ? 20 : 50, cell = N===100 ? 46 : 18.4, rad = N===100 ? 15 : 6.2, pad = 14;
+  const rows = Math.ceil(N/cols), w = cols*cell+pad*2, h = rows*cell+pad*2;
+  const sick = Math.round(has), nTp = Math.round(tp), nFp = Math.round(fp), o = ORD[N];
+  let out = "";
+  for (let i=0;i<N;i++){
+    // the first `sick` animals in fixed order have the disease; within each group the first few test positive
+    const isSick = i < sick, isPos = isSick ? i < nTp : (i - sick) < nFp, slot = o[i];
+    const x = pad + (slot%cols + .5)*cell, y = pad + (Math.floor(slot/cols) + .5)*cell;
+    out += `<circle cx="${x}" cy="${y}" r="${rad}" style="fill:var(${isSick?"--sick":"--well"})"/>`;
+    // solid dark ring for a positive, dashed blue ring for a negative, matching Sure Enough?
+    out += `<circle cx="${x}" cy="${y}" r="${rad + (N===100?4:2)}" fill="none" style="stroke:var(${isPos?"--pos":"--accent"})" stroke-width="${N===100?3.5:1.6}"${isPos ? "" : ` stroke-dasharray="${N===100?"5 3.5":"2.2 1.6"}"`}/>`;
+  }
+  const svg = $("dots"); svg.setAttribute("viewBox", `0 0 ${w} ${h}`); svg.innerHTML = out;
+}
+
+function render(){
+  const N = $("k1000").checked ? 1000 : 100, p = +$("p").value/100, t = currentTest();
+  $("pV").textContent = nf(p); $("nWord").textContent = N.toLocaleString();
+  ["se1","sp1","seA","spA","seB","spB"].forEach(k=>$(k+"V").textContent = $(k).value);
+  $("sepV").textContent = (+$("sep").value).toFixed(1); $("cutV").textContent = (+$("cut").value).toFixed(1);
+  const has = N*p, not = N-has, tp = has*t.se, fn = has-tp, fp = not*(1-t.sp), tn = not-fp;
+  const r = v => { const x = Math.round(v*10)/10; return Number.isInteger(x) ? x.toLocaleString() : x.toFixed(1); };
+  const f = document.body.classList.contains("formal-on");
+  $("tp").innerHTML = `${r(tp)}<small>caught${f?" (true positives)":""}</small>`;
+  $("fp").innerHTML = `${r(fp)}<small>false alarms${f?" (false positives)":""}</small>`;
+  $("fn").innerHTML = `${r(fn)}<small>missed${f?" (false negatives)":""}</small>`;
+  $("tn").innerHTML = `${r(tn)}<small>cleared${f?" (true negatives)":""}</small>`;
+  $("tpos").textContent = r(tp+fp); $("tneg").textContent = r(fn+tn); $("thas").textContent = r(has); $("tnot").textContent = r(not); $("tall").textContent = N.toLocaleString();
+  const pp = tp+fp > 0 ? tp/(tp+fp) : null, pn = fn+tn > 0 ? fn/(fn+tn) : null;
+  drawBar(p, pp, pn);
+  drawDots(N, has, tp, fp);
+  $("say").innerHTML = `Of the <b>${r(tp+fp)}</b> that test positive, <b>${r(tp)}</b> have it, so a positive leaves you at <b>${pp==null?"–":pct(pp)}</b>${f?" (PPV)":""}. Of the <b>${r(fn+tn)}</b> that test negative, <b>${r(fn)}</b> still have it, so a negative leaves you at <b>${pn==null?"–":pct(pn)}</b>${f?" (1 − NPV)":""}. The false alarms drive where a positive lands, and the misses drive where a negative lands.` +
+    ((N===100 && [tp,fp,fn,tn].some(v=>Math.abs(v-Math.round(v))>0.05)) ? ` <span style="color:var(--muted)">(Counts with decimals mean 100 animals is too few to show this. Tick <i>Use 1,000 animals</i>.)</span>` : "");
+  if (S.tab===2){
+    $("comboSay").innerHTML = t.serial
+      ? `Together they catch <b>${Math.round(t.se*100)}</b> of 100 and clear <b>${Math.round(t.sp*100)}</b> of 100. Requiring both to be positive cuts the false alarms, so a positive means more, but more animals with the disease slip through.`
+      : `Together they catch <b>${Math.round(t.se*100)}</b> of 100 and clear <b>${Math.round(t.sp*100)}</b> of 100. Accepting either positive catches more, so a negative means more, but false alarms pile up.`;
+  }
+  if (S.tab===3){
+    $("cutSay").innerHTML = `At this line the test catches <b>${Math.round(t.se*100)}</b> of 100 with the disease and clears <b>${Math.round(t.sp*100)}</b> of 100 without it.`;
+    drawDist(t);
+  }
+}
+function setTab(n){
+  S.tab = n; [1,2,3].forEach(i=>{ $("tab"+i).setAttribute("aria-selected", i===n); $("pane"+i).hidden = i!==n; });
+  $("distCard").hidden = n!==3;
+  if (n===3){ const d = +$("sep").value; $("cut").max = (d+3).toFixed(2); }
+  render();
+}
+[1,2,3].forEach(i=>$("tab"+i).addEventListener("click", ()=>setTab(i)));
+document.querySelectorAll("input").forEach(el=>el.addEventListener("input", ()=>{
+  if (el.id==="sep"){ const d = +el.value; $("cut").max = (d+3).toFixed(2); if (+$("cut").value > d+3) $("cut").value = d+3; }
+  render();
+}));
+$("formal").addEventListener("change", e=>{ document.body.classList.toggle("formal-on", e.target.checked); render(); });
+render();
+</script>
+
+</body></html>

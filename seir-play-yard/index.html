@@ -1,0 +1,650 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1"><style>:root{color-scheme:light}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#faf9f5;color:#141413}img{max-width:100%}</style></head><body>
+<title>SEIR Play Yard</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap">
+
+<style>
+:root{
+  --ground:#F7F6F3; --surface:#FFFFFF; --surface-2:#EFEDE8; --line:#DCD8D0;
+  --ink:#1A2229; --muted:#6B7780; --accent:#2F6F8F; --accent-soft:#E2EDF2;
+  --s-S:#5B93C7; --s-E:#D9902F; --s-I:#B3392C; --s-R:#2E8B57;
+  --good:#3E7D52; --bad:#B3392C;
+  --shadow:0 1px 2px rgba(26,34,41,.06),0 4px 16px rgba(26,34,41,.06);
+}
+@media (prefers-color-scheme:dark){
+  :root:not([data-theme="light"]){
+    --ground:#12171C; --surface:#1A2027; --surface-2:#222A32; --line:#2E3841;
+    --ink:#E8EAEC; --muted:#94A1AC; --accent:#63B0CE; --accent-soft:#1E3540;
+    --s-S:#7FB0DC; --s-E:#E0A34B; --s-I:#D6564A; --s-R:#4FA97A;
+    --good:#4F9668; --bad:#D6564A;
+    --shadow:0 1px 2px rgba(0,0,0,.4),0 4px 16px rgba(0,0,0,.3);
+  }
+}
+:root[data-theme="dark"]{
+  --ground:#12171C; --surface:#1A2027; --surface-2:#222A32; --line:#2E3841;
+  --ink:#E8EAEC; --muted:#94A1AC; --accent:#63B0CE; --accent-soft:#1E3540;
+  --s-S:#7FB0DC; --s-E:#E0A34B; --s-I:#D6564A; --s-R:#4FA97A;
+  --good:#4F9668; --bad:#D6564A;
+  --shadow:0 1px 2px rgba(0,0,0,.4),0 4px 16px rgba(0,0,0,.3);
+}
+
+*{box-sizing:border-box}
+body{
+  margin:0;background:var(--ground);color:var(--ink);
+  font-family:"IBM Plex Sans",system-ui,-apple-system,sans-serif;
+  font-size:16px;line-height:1.45;
+}
+.wrap{max-width:1500px;margin:0 auto;padding:20px 24px 28px;
+      display:flex;flex-direction:column;gap:16px}
+header{display:flex;align-items:baseline;justify-content:space-between;
+       gap:20px;flex-wrap:wrap;border-bottom:1px solid var(--line);padding-bottom:12px}
+h1{font-size:26px;font-weight:600;margin:0;letter-spacing:-.01em}
+.sub{color:var(--muted);font-size:14px;margin:2px 0 0}
+.clock{font-family:"IBM Plex Mono",monospace;font-variant-numeric:tabular-nums;
+       font-size:15px;color:var(--muted);display:flex;align-items:center;gap:12px}
+.clock b{font-size:30px;font-weight:600;color:var(--ink);line-height:1}
+
+.main{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(320px,1fr);
+      gap:16px;align-items:start}
+@media (max-width:980px){.main{grid-template-columns:1fr}}
+
+.card{background:var(--surface);border:1px solid var(--line);border-radius:10px;
+      box-shadow:var(--shadow);padding:14px;display:flex;flex-direction:column;
+      gap:12px;min-width:0}
+.card h2{font-size:11px;font-weight:600;text-transform:uppercase;
+         letter-spacing:.09em;color:var(--muted);margin:0}
+svg{display:block;width:100%;height:auto}
+canvas{display:block;width:100%;height:170px;border-radius:6px}
+#kennel{height:210px;background:var(--surface-2)}
+.legend{display:flex;gap:16px;flex-wrap:wrap;font-size:12.5px;color:var(--muted)}
+.legend span{display:flex;align-items:center;gap:6px}
+.sw{width:12px;height:12px;border-radius:50%;display:inline-block}
+#diagram text.al{paint-order:stroke;stroke:var(--surface);stroke-width:4.5px;
+                 stroke-linejoin:round}
+
+/* ----------------------------------------------------------- outcomes */
+.out{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.tile{background:var(--surface-2);border-radius:8px;padding:11px 13px}
+.tile .k{font-size:10.5px;text-transform:uppercase;letter-spacing:.08em;
+         color:var(--muted);display:block}
+.tile .v{font-family:"IBM Plex Mono",monospace;font-variant-numeric:tabular-nums;
+         font-size:38px;font-weight:600;line-height:1.1}
+.tile .of{font-size:15px;color:var(--muted);font-weight:400}
+.tile.dead .v{color:var(--bad)}
+.tile .say{font-size:12px;color:var(--muted);display:block;margin-top:2px}
+
+/* ------------------------------------------------------------ R readout */
+.rbox{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.r{background:var(--surface-2);border-radius:8px;padding:7px 11px;
+   border-left:4px solid var(--muted)}
+.r.good{border-left-color:var(--good)}
+.r.bad{border-left-color:var(--bad)}
+.r .k{font-size:10.5px;text-transform:uppercase;letter-spacing:.08em;
+      color:var(--muted);display:block}
+.r .v{font-family:"IBM Plex Mono",monospace;font-variant-numeric:tabular-nums;
+      font-size:21px;font-weight:600;line-height:1.15}
+.r .say{font-size:12px;color:var(--muted);display:block;margin-top:1px}
+
+/* ------------------------------------------------------------- sliders */
+.dials{display:flex;flex-direction:column;gap:3px}
+.grp{font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.08em;
+     color:var(--muted);margin:10px 0 3px}
+.dial{display:grid;grid-template-columns:2.6em 1fr 3.6em;align-items:center;
+      gap:10px;padding:5px 0}
+.dial .sym{font-family:"IBM Plex Mono",monospace;font-size:19px;font-weight:600;
+           color:var(--accent)}
+.dial .nm{font-size:13.5px;line-height:1.25}
+.dial .nm small{display:block;color:var(--muted);font-size:11.5px}
+.dial input{width:100%;accent-color:var(--accent)}
+.dial .val{font-family:"IBM Plex Mono",monospace;font-variant-numeric:tabular-nums;
+           font-size:13.5px;text-align:right;color:var(--muted)}
+.dial.mid{grid-template-columns:2.6em 1fr;grid-auto-rows:auto}
+
+.buttons{display:flex;gap:8px;flex-wrap:wrap;margin-top:6px}
+button{font-family:inherit;font-size:14px;font-weight:600;padding:9px 16px;
+       border-radius:8px;border:1px solid var(--line);background:var(--surface);
+       color:var(--ink);cursor:pointer}
+button:hover{border-color:var(--accent)}
+button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+button.primary{background:var(--accent);border-color:var(--accent);color:#fff}
+button.intro{border-color:var(--s-I);color:var(--s-I)}
+button.intro:hover{background:var(--s-I);color:#fff}
+.speed{display:flex;align-items:center;gap:9px;font-size:13px;color:var(--muted)}
+.speed input{flex:1;accent-color:var(--accent)}
+.note{font-size:12px;color:var(--muted);line-height:1.5;
+      border-top:1px solid var(--line);padding-top:10px}
+</style>
+
+<div class="wrap">
+  <header>
+    <div>
+      <h1>SEIR Play Yard</h1>
+      <p class="sub">Tell me which arrow to change, and by which direction.</p>
+    </div>
+    <div class="clock">day <b id="day">0</b></div>
+  </header>
+
+  <div class="main">
+    <div style="display:flex;flex-direction:column;gap:16px;min-width:0">
+      <div class="card">
+        <h2>The compartments</h2>
+        <svg id="diagram" viewBox="0 0 860 330" role="img"
+             aria-label="Compartment diagram showing susceptible, exposed, infectious and removed"></svg>
+      </div>
+      <div class="card">
+        <h2>The play yard</h2>
+        <canvas id="kennel" width="1400" height="440"></canvas>
+        <div class="legend">
+          <span><i class="sw" style="background:var(--s-S)"></i>susceptible</span>
+          <span><i class="sw" style="background:var(--s-E)"></i>exposed</span>
+          <span><i class="sw" style="background:var(--s-I)"></i>infectious</span>
+          <span><i class="sw" style="background:var(--s-R)"></i>removed</span>
+        </div>
+      </div>
+      <div class="card">
+        <h2>Who is in the yard, over time</h2>
+        <canvas id="curve" width="1400" height="340"></canvas>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>What happens to the puppies</h2>
+      <div class="out">
+        <div class="tile">
+          <span class="k">Infected to date</span>
+          <span class="v"><span id="everN">1</span></span>
+          <span class="say" id="incN">&nbsp;</span>
+        </div>
+        <div class="tile dead">
+          <span class="k">Died</span>
+          <span class="v" id="deadN">0</span>
+          <span class="say">&nbsp;</span>
+        </div>
+      </div>
+      <div class="rbox">
+        <div class="r" id="r0box">
+          <span class="k">R<sub>0</sub></span>
+          <span class="v" id="r0">0.0</span>
+          <span class="say">if everyone were susceptible</span>
+        </div>
+        <div class="r" id="rebox">
+          <span class="k">R effective</span>
+          <span class="v" id="re">0.0</span>
+          <span class="say" id="reSay">right now</span>
+        </div>
+      </div>
+
+      <div class="dials" id="dials"></div>
+
+      <div class="buttons">
+        <button class="primary" id="play">Start</button>
+        <button id="introduce" class="intro">Walk in an infectious dog</button>
+        <button id="reset">Reset</button>
+      </div>
+      <div class="speed">
+        <label for="speed">Speed</label>
+        <input type="range" id="speed" min="1" max="14" value="6">
+      </div>
+      <p class="note">
+        A kennel of about 50 with puppies arriving and leaving, starting from one
+        infectious animal. Set both &mu;i and &mu;o to zero for a closed cohort like
+        the 2011 outbreak. If the outbreak dies out, walk another infectious dog in and
+        watch whether it catches, which depends on how many susceptibles have
+        arrived since. &mu;i* is the chance that an arriving puppy is already
+        incubating, which is the one no amount of screening at the door will
+        catch. R<sub>0</sub> is
+        &beta; divided by the rate animals leave the infectious compartment,
+        scaled by the share of exposed puppies that reach it at all and by how
+        crowded the kennel is, so &beta;, &gamma;, &mu;o* and emptying the
+        building all push it down. R
+        effective is the same number scaled by how many susceptibles are left,
+        which is why an outbreak stops before it reaches everyone.
+      </p>
+    </div>
+  </div>
+</div>
+
+<script>
+(function(){
+"use strict";
+
+var N0 = 51, DT = 0.05, WINDOW = 110, CFR = 0.19;  // 8 of 43 died in 2011
+
+var DIALS = [
+  {id:"beta", sym:"β", name:"Contact rate",
+   hint:"how often a susceptible meets an infectious", min:0, max:1.6, step:0.02, val:0.80, grp:"Between compartments"},
+  {id:"eps", sym:"ε", name:"Conversion E to I",
+   hint:"1 divided by the incubation period", min:0.02, max:0.6, step:0.01, val:0.20},
+  {id:"gam", sym:"γ", name:"Recovery, I to R",
+   hint:"1 divided by the infectious period", min:0.02, max:0.6, step:0.01, val:0.14},
+  {id:"the", sym:"θ", name:"Removal, S to R",
+   hint:"vaccination that takes", min:0, max:0.4, step:0.01, val:0},
+  {id:"alp", sym:"α", name:"Return, R to S",
+   hint:"waning immunity, or maternal antibody fading", min:0, max:0.12, step:0.005, val:0},
+  {id:"mui", sym:"μi", name:"Intake",
+   hint:"susceptible animals arriving per day", min:0, max:5, step:0.1, val:2.5, grp:"In and out of the kennel"},
+  {id:"imp", sym:"μi*", name:"Infected arrivals",
+   hint:"chance per day that an arriving puppy is already incubating",
+   min:0, max:0.15, step:0.005, val:0.04},
+  {id:"muo", sym:"μo", name:"Outcome rate",
+   hint:"animals leaving, from any compartment", min:0, max:0.2, step:0.005, val:0.05},
+  {id:"mus", sym:"μo*", name:"Outcome, infectious",
+   hint:"removing infectious animals specifically", min:0, max:0.5, step:0.01, val:0}
+];
+
+var P = {}, st = null, running=false, raf=null, acc=0;
+
+// A pool of drawable puppies. They are not simulated individually; each frame
+// the pool is reconciled against the model's compartment counts, so the dots
+// and the curve can never tell different stories.
+var MAXDOTS = 130, dots = [];
+(function seedDots(){
+  var r = 987654321;
+  function rnd(){ r = (r*1664525 + 1013904223) >>> 0; return r/4294967296; }
+  for(var i=0;i<MAXDOTS;i++){
+    dots.push({ x:0.05+rnd()*0.9, y:0.05+rnd()*0.9,
+                vx:rnd()*2-1, vy:rnd()*2-1, st:0, on:false });
+  }
+})();
+
+function syncDots(){
+  var tot = st.S+st.E+st.I+st.R;
+  var want = Math.max(0, Math.min(MAXDOTS, Math.round(tot)));
+  var i, on = 0;
+  for(i=0;i<MAXDOTS;i++) if(dots[i].on) on++;
+  for(i=0;i<MAXDOTS && on<want;i++) if(!dots[i].on){ dots[i].on=true; dots[i].st=0; on++; }
+  for(i=MAXDOTS-1;i>=0 && on>want;i--) if(dots[i].on){ dots[i].on=false; on--; }
+
+  var raw=[st.S,st.E,st.I,st.R], tgt=[0,0,0,0], sum=0;
+  for(i=0;i<4;i++){ tgt[i]=Math.round(raw[i]*want/Math.max(1e-9,tot)); sum+=tgt[i]; }
+  tgt[0]+=want-sum;
+  if(tgt[0]<0){ tgt[3]+=tgt[0]; tgt[0]=0; }
+
+  var cur=[0,0,0,0];
+  for(i=0;i<MAXDOTS;i++) if(dots[i].on) cur[dots[i].st]++;
+  for(var from=0;from<4;from++){
+    while(cur[from]>tgt[from]){
+      var to=-1;
+      for(var t=0;t<4;t++) if(cur[t]<tgt[t]){ to=t; break; }
+      if(to<0) break;
+      var moved=false;
+      for(i=0;i<MAXDOTS;i++){
+        if(dots[i].on && dots[i].st===from){ dots[i].st=to; moved=true; break; }
+      }
+      if(!moved) break;
+      cur[from]--; cur[to]++;
+    }
+  }
+}
+
+function drawKennel(){
+  var cv=document.getElementById("kennel"), g=cv.getContext("2d");
+  var W=cv.width, H=cv.height;
+  g.clearRect(0,0,W,H);
+  g.fillStyle=tok("--surface-2"); g.fillRect(0,0,W,H);
+  var cols=[tok("--s-S"),tok("--s-E"),tok("--s-I"),tok("--s-R")];
+  for(var i=0;i<MAXDOTS;i++){
+    var d=dots[i];
+    if(!d.on) continue;
+    d.x += d.vx*0.0035; d.y += d.vy*0.0035;
+    if(d.x<0.02){d.x=0.02;d.vx*=-1;} if(d.x>0.98){d.x=0.98;d.vx*=-1;}
+    if(d.y<0.04){d.y=0.04;d.vy*=-1;} if(d.y>0.96){d.y=0.96;d.vy*=-1;}
+    g.beginPath(); g.arc(d.x*W, d.y*H, 11, 0, 6.284);
+    g.fillStyle=cols[d.st]; g.fill();
+    g.lineWidth=2.5; g.strokeStyle=tok("--surface"); g.stroke();
+  }
+}
+var PAL_LIGHT = {
+  "--ground":"#F7F6F3","--surface":"#FFFFFF","--surface-2":"#EFEDE8",
+  "--line":"#DCD8D0","--ink":"#1A2229","--muted":"#6B7780",
+  "--accent":"#2F6F8F","--contam":"#B3392C",
+  "--s-susceptible":"#8CA3B5","--s-incubating":"#D9902F",
+  "--s-infectious":"#B3392C","--s-recovered":"#3E7D52",
+  "--s-S":"#8CA3B5","--s-E":"#D9902F","--s-I":"#B3392C","--s-R":"#3E7D52"
+};
+var PAL_DARK = {
+  "--ground":"#12171C","--surface":"#1A2027","--surface-2":"#222A32",
+  "--line":"#2E3841","--ink":"#E8EAEC","--muted":"#94A1AC",
+  "--accent":"#63B0CE","--contam":"#D6564A",
+  "--s-susceptible":"#7A93A8","--s-incubating":"#E0A34B",
+  "--s-infectious":"#D6564A","--s-recovered":"#4F9668",
+  "--s-S":"#7A93A8","--s-E":"#E0A34B","--s-I":"#D6564A","--s-R":"#4F9668"
+};
+function palette(){
+  var t = document.documentElement.getAttribute("data-theme");
+  if(t === "dark") return PAL_DARK;
+  if(t === "light") return PAL_LIGHT;
+  try{
+    if(window.matchMedia &&
+       window.matchMedia("(prefers-color-scheme: dark)").matches) return PAL_DARK;
+  }catch(e){}
+  return PAL_LIGHT;
+}
+function tok(n){ return palette()[n] || "#888888"; }
+
+/* ------------------------------------------------------------- controls */
+var host = document.getElementById("dials");
+DIALS.forEach(function(d){
+  P[d.id] = d.val;
+  if(d.grp){
+    var g=document.createElement("div"); g.className="grp"; g.textContent=d.grp;
+    host.appendChild(g);
+  }
+  var row=document.createElement("div"); row.className="dial";
+  row.innerHTML =
+    '<span class="sym">'+d.sym+'</span>'+
+    '<span><span class="nm">'+d.name+'<small>'+d.hint+'</small></span>'+
+    '<input type="range" id="d-'+d.id+'" min="'+d.min+'" max="'+d.max+
+    '" step="'+d.step+'" value="'+d.val+'" aria-label="'+d.name+'"></span>'+
+    '<span class="val" id="v-'+d.id+'">'+d.val.toFixed(2)+'</span>';
+  host.appendChild(row);
+  row.querySelector("input").addEventListener("input", function(e){
+    P[d.id] = Number(e.target.value);
+    document.getElementById("v-"+d.id).textContent = P[d.id].toFixed(2);
+    // mark the moment, so a change in the bands can be tied to its cause.
+    // dragging one slider collapses into a single mark rather than dozens.
+    if(st){
+      var last = st.marks[st.marks.length-1];
+      if(last && last.sym===d.sym && st.day-last.d < 3){
+        last.d = st.day; last.val = P[d.id];
+      } else {
+        st.marks.push({d:st.day, sym:d.sym, val:P[d.id]});
+        if(st.marks.length > 40) st.marks.shift();
+      }
+    }
+    draw();
+  });
+});
+
+/* ---------------------------------------------------------------- model */
+function build(){
+  var seed = 20110904;
+  function rng(){ seed = (seed*1664525 + 1013904223) >>> 0; return seed/4294967296; }
+  return { S:N0-1, E:0, I:1, R:0, dead:0, day:0, hist:[],
+           peak:1, ever:1, imports:0, inc:0, marks:[], rng:rng };
+}
+function step(){
+  var N = Math.max(1e-6, st.S+st.E+st.I+st.R);
+  // Density dependent: the kennel is a fixed building, so packing more animals
+  // in raises contact per susceptible. Dividing by N instead would make intake
+  // change nothing at all, since every compartment would scale together.
+  var lambda = P.beta * st.I / N0;
+  var newE = lambda*st.S;
+  var newI = P.eps*st.E;
+
+  var dS = P.mui - newE - P.the*st.S - P.muo*st.S + P.alp*st.R;
+  var dE = newE - newI - P.muo*st.E;
+  var dI = newI - P.gam*st.I - P.mus*st.I - P.muo*st.I;
+  var leavingI = P.gam*st.I;
+  var dR = leavingI*(1-CFR) + P.the*st.S - P.alp*st.R - P.muo*st.R;
+
+  st.S = Math.max(0, st.S + dS*DT);
+  st.E = Math.max(0, st.E + dE*DT);
+  st.I = Math.max(0, st.I + dI*DT);
+  st.R = Math.max(0, st.R + dR*DT);
+  // every so often a puppy arrives already incubating, looking perfectly well
+  if(P.imp > 0 && st.rng() < P.imp*DT){
+    st.E += 1; st.ever += 1; st.imports += 1;
+  }
+
+  st.inc = newE;                 // new cases per day, at this instant
+  st.dead += leavingI*CFR*DT;
+  st.ever += Math.max(0, newE*DT);
+  st.day += DT;
+  if(st.I > st.peak) st.peak = st.I;
+  st.hist.push({d:st.day, S:st.S, E:st.E, I:st.I, R:st.R,
+                c:st.ever, n:st.S+st.E+st.I+st.R});
+  if(st.hist.length > 40000) st.hist.splice(0, 10000);
+}
+function rNums(){
+  var exitI = P.gam + P.mus + P.muo;
+  var exitE = P.eps + P.muo;
+  var through = exitE>0 ? P.eps/exitE : 0;   // share of exposed that reach I
+  var N = Math.max(1e-6, st.S+st.E+st.I+st.R);
+  var crowd = N/N0;                          // occupancy against the kennel's size
+  var r0 = exitI>0 ? through*P.beta*crowd/exitI : 0;
+  return { r0:r0, re:r0*st.S/N };
+}
+
+/* ------------------------------------------------------------- diagram */
+var BOXES = [
+  {k:"S", x:60,  y:120, c:"--s-S", label:"Susceptible"},
+  {k:"E", x:280, y:120, c:"--s-E", label:"Exposed"},
+  {k:"I", x:500, y:120, c:"--s-I", label:"Infectious"},
+  {k:"R", x:720, y:120, c:"--s-R", label:"Removed"}
+];
+function arrow(x1,y1,x2,y2,w,col,dash){
+  return '<path d="M '+x1+' '+y1+' L '+x2+' '+y2+'" stroke="'+col+
+    '" stroke-width="'+w+'" fill="none" marker-end="url(#ah)"'+
+    (dash?' stroke-dasharray="5 4"':'')+' opacity="0.9"/>';
+}
+function drawDiagram(){
+  var svg = document.getElementById("diagram");
+  var muted = tok("--muted"), ink = tok("--ink"), line = tok("--line");
+  var N = Math.max(1e-6, st.S+st.E+st.I+st.R);
+  var vals = {S:st.S, E:st.E, I:st.I, R:st.R};
+  var lam = P.beta*st.I/N;
+
+  var s = '<defs><marker id="ah" viewBox="0 0 10 10" refX="1" refY="5" '+
+    'markerWidth="12" markerHeight="12" markerUnits="userSpaceOnUse" '+
+    'orient="auto-start-reverse">'+
+    '<path d="M 0 0 L 10 5 L 0 10 z" fill="'+muted+'"/></marker></defs>';
+
+  // Thickness is scaled against each parameter's own range, so every arrow
+  // uses the full visual span. Scaling them all alike made the small-range
+  // parameters look frozen.
+  function w(v, max){
+    var frac = max > 0 ? Math.min(1, Math.max(0, v/max)) : 0;
+    return 1.6 + 7.9*frac;
+  }
+  function num(v){ return (Math.round(v*100)/100).toFixed(2); }
+  s += arrow(160,150,264,150, w(lam, 1.6), muted);
+  s += arrow(380,150,484,150, w(P.eps, 0.6), muted);
+  s += arrow(600,150,704,150, w(P.gam, 0.6), muted);
+  s += '<text class="al" x="212" y="136" fill="'+ink+'" font-size="19" font-family="IBM Plex Mono,monospace">βI</text>';
+  s += '<text class="al" x="206" y="119" fill="'+muted+'" font-size="13" font-family="IBM Plex Mono,monospace">'+num(lam)+'</text>';
+  s += '<text class="al" x="430" y="136" fill="'+ink+'" font-size="19" font-family="IBM Plex Mono,monospace">ε</text>';
+  s += '<text class="al" x="418" y="119" fill="'+muted+'" font-size="13" font-family="IBM Plex Mono,monospace">'+num(P.eps)+'</text>';
+  s += '<text class="al" x="650" y="136" fill="'+ink+'" font-size="19" font-family="IBM Plex Mono,monospace">γ</text>';
+  s += '<text class="al" x="638" y="119" fill="'+muted+'" font-size="13" font-family="IBM Plex Mono,monospace">'+num(P.gam)+'</text>';
+
+  // S to R along the top (theta), R to S along the bottom (alpha)
+  s += '<path d="M 110 115 C 110 40, 770 40, 770 104" fill="none" stroke="'+muted+
+       '" stroke-width="'+w(P.the, 0.4)+'" marker-end="url(#ah)" opacity="0.9"/>';
+  s += '<text class="al" x="418" y="44" fill="'+ink+'" font-size="19" font-family="IBM Plex Mono,monospace">θ</text>';
+  s += '<text class="al" x="438" y="44" fill="'+muted+'" font-size="13" font-family="IBM Plex Mono,monospace">'+num(P.the)+'</text>';
+  s += '<path d="M 770 195 C 770 268, 110 268, 110 206" fill="none" stroke="'+muted+
+       '" stroke-width="'+w(P.alp, 0.12)+'" marker-end="url(#ah)" opacity="0.9"/>';
+  s += '<text class="al" x="418" y="288" fill="'+ink+'" font-size="19" font-family="IBM Plex Mono,monospace">α</text>';
+  s += '<text class="al" x="438" y="288" fill="'+muted+'" font-size="13" font-family="IBM Plex Mono,monospace">'+num(P.alp)+'</text>';
+
+  // intake into S, outcomes out of each box
+  s += arrow(14,150,44,150, w(P.mui, 3), muted);
+  s += '<text class="al" x="6" y="136" fill="'+muted+'" font-size="16" font-family="IBM Plex Mono,monospace">μi</text>';
+  BOXES.forEach(function(b){
+    var rate = b.k==="I" ? P.muo+P.mus : P.muo;
+    s += arrow(b.x+50,198,b.x+50,225, w(rate, b.k==="I"?0.65:0.15), muted);
+    s += '<text class="al" x="'+(b.x+61)+'" y="232" fill="'+muted+
+         '" font-size="15" font-family="IBM Plex Mono,monospace">'+
+         (b.k==="I"?"μo*":"μo")+'</text>';
+  });
+
+  // the compartments themselves, filled in proportion to occupancy
+  BOXES.forEach(function(b){
+    var v = vals[b.k], frac = Math.max(0, Math.min(1, v/N0));
+    var col = tok(b.c), h = 72;
+    s += '<rect x="'+b.x+'" y="'+b.y+'" width="100" height="'+h+
+         '" rx="9" fill="'+tok("--surface-2")+'" stroke="'+line+'" stroke-width="1.5"/>';
+    s += '<rect x="'+b.x+'" y="'+(b.y+h-h*frac)+'" width="100" height="'+(h*frac)+
+         '" rx="9" fill="'+col+'" opacity="0.85"/>';
+    s += '<text x="'+(b.x+50)+'" y="'+(b.y+29)+'" text-anchor="middle" fill="'+ink+
+         '" font-size="24" font-weight="700" font-family="IBM Plex Sans,sans-serif">'+b.k+'</text>';
+    s += '<text x="'+(b.x+50)+'" y="'+(b.y+52)+'" text-anchor="middle" fill="'+ink+
+         '" font-size="19" font-family="IBM Plex Mono,monospace">'+Math.round(v)+'</text>';
+    s += '<text x="'+(b.x+50)+'" y="'+(b.y+66)+'" text-anchor="middle" fill="'+ink+
+         '" font-size="10.5" opacity="0.75" font-family="IBM Plex Sans,sans-serif">'+
+         b.label+'</text>';
+  });
+  svg.innerHTML = s;
+}
+
+/* --------------------------------------------------------------- curve */
+function drawCurve(){
+  var cv=document.getElementById("curve"), g=cv.getContext("2d");
+  var W=cv.width, H=cv.height, pad=42;
+  g.clearRect(0,0,W,H);
+  g.fillStyle=tok("--surface"); g.fillRect(0,0,W,H);
+
+  var t1 = Math.max(WINDOW, st.day), t0 = 0, span = t1 - t0;
+  var stride = Math.max(1, Math.floor(st.hist.length/1400));
+  var pts = [];
+  for(var n=0;n<st.hist.length;n+=stride) pts.push(st.hist[n]);
+  if(st.hist.length) pts.push(st.hist[st.hist.length-1]);
+  if(pts.length < 2) return;
+
+  // scale to the largest head count in view, so the band always fills
+  var top = 0;
+  for(n=0;n<pts.length;n++) if(pts[n].n > top) top = pts[n].n;
+  top = Math.max(10, top*1.06);
+
+  function X(d){ return pad + (W-pad-16)*((d-t0)/span); }
+  function Y(v){ return H - pad - (H - pad*1.5)*(v/top); }
+
+  // stacked bands, S at the bottom through R at the top
+  var keys = ["S","E","I","R"];
+  var cols = [tok("--s-S"), tok("--s-E"), tok("--s-I"), tok("--s-R")];
+  var lower = new Array(pts.length).fill(0);
+  for(var b=0;b<4;b++){
+    g.beginPath();
+    for(n=0;n<pts.length;n++){
+      var yTop = lower[n] + pts[n][keys[b]];
+      n ? g.lineTo(X(pts[n].d), Y(yTop)) : g.moveTo(X(pts[0].d), Y(yTop));
+    }
+    for(n=pts.length-1;n>=0;n--) g.lineTo(X(pts[n].d), Y(lower[n]));
+    g.closePath();
+    g.fillStyle = cols[b];
+    g.globalAlpha = 0.9;
+    g.fill();
+    g.globalAlpha = 1;
+    for(n=0;n<pts.length;n++) lower[n] += pts[n][keys[b]];
+  }
+
+  // axes over the top
+  g.strokeStyle=tok("--line"); g.lineWidth=1;
+  g.font='500 16px "IBM Plex Mono", monospace'; g.fillStyle=tok("--muted");
+  for(var t=0;t<=4;t++){
+    var y=H-pad-(H-pad*1.5)*(t/4);
+    g.beginPath(); g.moveTo(pad,y); g.lineTo(W-10,y); g.stroke();
+    g.fillText(String(Math.round(top*t/4)), 6, y+5);
+  }
+  var stepD = 20, opts = [20,50,100,200,500,1000];
+  for(var q=0;q<opts.length;q++){ stepD = opts[q]; if(span/stepD <= 8) break; }
+  for(var d=Math.ceil(t0/stepD)*stepD; d<=t1; d+=stepD){
+    g.fillText(String(d), X(d)-12, H-12);
+  }
+  g.font='600 15px "IBM Plex Sans", sans-serif';
+  g.fillStyle=tok("--muted");
+  g.fillText("day", W-52, H-12);
+
+  // one tick per dial move, labelled with the symbol and its new value
+  if(st.marks && st.marks.length){
+    g.font='600 15px "IBM Plex Mono", monospace';
+    for(var m=0;m<st.marks.length;m++){
+      var mk = st.marks[m];
+      if(mk.d < t0 || mk.d > t1) continue;
+      var mxp = X(mk.d);
+      g.save();
+      g.strokeStyle = tok("--ink"); g.globalAlpha = 0.5; g.lineWidth = 2;
+      g.setLineDash([6,5]);
+      g.beginPath(); g.moveTo(mxp, 14); g.lineTo(mxp, H-pad); g.stroke();
+      g.restore();
+      g.fillStyle = tok("--ink");
+      g.fillText(mk.val==null ? mk.sym : mk.sym+" "+mk.val.toFixed(2), mxp+6, 26);
+    }
+  }
+}
+
+function drawR(){
+  var r=rNums();
+  document.getElementById("everN").textContent=Math.round(st.ever);
+  document.getElementById("incN").textContent=st.inc.toFixed(1)+" new cases per day";
+  document.getElementById("deadN").textContent=Math.round(st.dead);
+  document.getElementById("r0").textContent=r.r0.toFixed(2);
+  document.getElementById("re").textContent=r.re.toFixed(2);
+  document.getElementById("r0box").className="r "+(r.r0>1?"bad":"good");
+  document.getElementById("rebox").className="r "+(r.re>1?"bad":"good");
+  document.getElementById("reSay").textContent =
+    r.re>1 ? "still growing" : "shrinking";
+}
+
+function draw(){ syncDots(); drawDiagram(); drawKennel(); drawCurve(); drawR();
+  document.getElementById("day").textContent=Math.floor(st.day); }
+
+/* ---------------------------------------------------------------- loop */
+var playBtn=document.getElementById("play");
+function loop(ts){
+  if(!running) return;
+  var per=200/Number(document.getElementById("speed").value);
+  if(!loop.last) loop.last=ts;
+  acc+=ts-loop.last; loop.last=ts;
+  var guard=0;
+  while(acc>per && guard++<40){ acc-=per; step(); }
+  draw();
+  raf=requestAnimationFrame(loop);
+}
+function start(){
+  running=true; loop.last=0;
+  playBtn.textContent="Pause"; playBtn.classList.remove("primary");
+  raf=requestAnimationFrame(loop);
+}
+function stop(){
+  running=false; if(raf) cancelAnimationFrame(raf);
+  playBtn.textContent = "Resume";
+  playBtn.classList.add("primary");
+}
+function resetDials(){
+  for(var i=0;i<DIALS.length;i++){
+    var d = DIALS[i];
+    P[d.id] = d.val;
+    var inp = document.getElementById("d-"+d.id);
+    if(inp) inp.value = d.val;
+    var lab = document.getElementById("v-"+d.id);
+    if(lab) lab.textContent = d.val.toFixed(2);
+  }
+}
+function reset(){
+  stop(); resetDials(); st=build(); acc=0; draw();
+  playBtn.textContent="Start";
+}
+playBtn.addEventListener("click", function(){ running?stop():start(); });
+document.getElementById("introduce").addEventListener("click", function(){
+  // one more animal through the door, already shedding
+  st.I += 1;
+  st.ever += 1;
+  st.imports += 1;
+  var lastM = st.marks[st.marks.length-1];
+  if(lastM && lastM.val==null && st.day-lastM.d < 3){
+    lastM.n = (lastM.n||1)+1; lastM.d = st.day;
+    lastM.sym = "+"+lastM.n+" infectious";
+  } else {
+    st.marks.push({d:st.day, sym:"+1 infectious", val:null, n:1});
+    if(st.marks.length > 40) st.marks.shift();
+  }
+  draw();
+});
+document.getElementById("reset").addEventListener("click", reset);
+window.addEventListener("resize", draw);
+try{
+  var mq = matchMedia("(prefers-color-scheme:dark)");
+  var onTheme = function(){ draw(); };
+  if(mq.addEventListener) mq.addEventListener("change", onTheme);
+  else if(mq.addListener) mq.addListener(onTheme);
+}catch(e){ /* theme watching is optional */ }
+
+reset();
+start();
+})();
+</script>
+
+</body></html>

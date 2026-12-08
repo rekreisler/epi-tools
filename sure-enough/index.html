@@ -1,0 +1,758 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>Sure Enough?</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap">
+<style>
+/* Layout: sibling of the SEIR Play Yard. Picture on the left (animals, then the certainty bar), knobs on the right. */
+:root{
+  --ground:#F7F6F3; --surface:#FFFFFF; --surface-2:#EFEDE8; --line:#DCD8D0;
+  --ink:#1A2229; --muted:#6B7780; --accent:#2F6F8F; --accent-soft:#E2EDF2;
+  --sick:#B3392C; --well:#C9D6DE; --pos:#1A2229;
+  --zone-act:#F3DCD8; --zone-look:#F4E9D2; --zone-move:#DDEBE1;
+  --good:#3E7D52;
+  --shadow:0 1px 2px rgba(26,34,41,.06),0 4px 16px rgba(26,34,41,.06);
+  --sans:"IBM Plex Sans",system-ui,-apple-system,sans-serif;
+  --mono:"IBM Plex Mono",ui-monospace,Menlo,monospace;
+}
+@media (prefers-color-scheme:dark){
+  :root:not([data-theme="light"]){
+    --ground:#12171C; --surface:#1A2027; --surface-2:#222A32; --line:#2E3841;
+    --ink:#E8EAEC; --muted:#94A1AC; --accent:#63B0CE; --accent-soft:#1E3540;
+    --sick:#E0675A; --well:#3D4C58; --pos:#F2F4F5;
+    --zone-act:#3A2523; --zone-look:#3A321F; --zone-move:#1F3327;
+    --good:#4F9668;
+    --shadow:0 1px 2px rgba(0,0,0,.4),0 4px 16px rgba(0,0,0,.3);
+    color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --ground:#12171C; --surface:#1A2027; --surface-2:#222A32; --line:#2E3841;
+  --ink:#E8EAEC; --muted:#94A1AC; --accent:#63B0CE; --accent-soft:#1E3540;
+  --sick:#E0675A; --well:#3D4C58; --pos:#F2F4F5;
+  --zone-act:#3A2523; --zone-look:#3A321F; --zone-move:#1F3327;
+  --good:#4F9668;
+  --shadow:0 1px 2px rgba(0,0,0,.4),0 4px 16px rgba(0,0,0,.3);
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--ground);color:var(--ink);font-family:var(--sans);font-size:16px;line-height:1.45}
+.wrap{max-width:1880px;margin:0 auto;padding-block:12px 16px;
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));
+  display:flex;flex-direction:column;gap:12px}
+header{display:flex;align-items:center;justify-content:space-between;gap:20px;flex-wrap:wrap;
+  border-bottom:1px solid var(--line);padding-bottom:10px}
+h1{font-size:26px;font-weight:600;margin:0;letter-spacing:-.01em;text-wrap:balance}
+.tagline{font-size:17px;font-style:italic;margin:2px 0 4px;color:var(--ink)}
+.sub{color:var(--muted);font-size:14px;margin:2px 0 0}
+.toggles{display:flex;gap:16px;flex-wrap:wrap;font-size:14px;color:var(--muted)}
+.toggles label{display:flex;align-items:center;gap:6px;cursor:pointer}
+.options{display:flex;align-items:center;flex-wrap:wrap;gap:10px 26px;background:var(--surface);border:1px solid var(--line);
+  border-radius:10px;padding:10px 14px;font-size:16px;font-weight:500}
+.options label{display:flex;align-items:center;gap:8px;cursor:pointer}
+.options input{width:19px;height:19px;margin:0;accent-color:var(--accent)}
+.optlab{font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.09em;color:var(--muted)}
+.main{display:grid;grid-template-columns:minmax(0,1.55fr) minmax(300px,1fr);gap:16px;align-items:start}
+@media (max-width:980px){.main{grid-template-columns:1fr}}
+/* On a 16:9 projector (1500px and wider) the page reads left to right in three columns:
+   set the patient and tests, see the dots, see where you land. Fits one screen without scrolling. */
+@media (min-width:1500px){
+  .main{grid-template-columns:minmax(340px,.9fr) minmax(0,1fr) minmax(0,1.1fr);grid-template-rows:auto 1fr;gap:14px}
+  .main>.col:first-child{display:contents}
+  .main>.col:last-child{grid-column:1;grid-row:1 / span 2}
+  #gridCard{grid-column:2;grid-row:1 / span 2}
+  #barCard{grid-column:3;grid-row:1}
+  #linesCard{grid-column:3;grid-row:2}
+}
+/* After lock-in the setup sliders fold away and a one-line summary takes their place. */
+body.locked .setonly{display:none}
+body:not(.locked) .lockonly{display:none}
+.tsum{font-size:14.5px}
+.tsum b{font-family:var(--mono);font-weight:600}
+.col{display:flex;flex-direction:column;gap:16px;min-width:0}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:10px;box-shadow:var(--shadow);
+  padding:14px;display:flex;flex-direction:column;gap:12px;min-width:0}
+.card h2{font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.09em;color:var(--muted);margin:0}
+.headline{font-size:19px;font-weight:500;margin:0;text-wrap:balance}
+.headline b{font-family:var(--mono);font-weight:600}
+svg{display:block;width:100%;height:auto}
+#grid{background:var(--surface-2);border-radius:6px}
+#grid g{transition:transform .7s ease,opacity .45s ease}
+@media (prefers-reduced-motion:reduce){#grid g{transition:none}}
+.legend{display:flex;gap:16px;flex-wrap:wrap;font-size:13px;color:var(--muted)}
+.legend span{display:flex;align-items:center;gap:6px}
+.sw{width:13px;height:13px;border-radius:50%;display:inline-block}
+.buttons{display:flex;gap:8px;flex-wrap:wrap}
+button{font:inherit;font-size:14px;font-weight:500;padding:8px 14px;border-radius:7px;border:1px solid var(--line);
+  background:var(--surface);color:var(--ink);cursor:pointer}
+button.primary{background:var(--accent);border-color:var(--accent);color:var(--surface)}
+button:disabled{opacity:.4;cursor:default}
+.pick{display:inline-flex;align-items:center;gap:8px;flex-wrap:wrap;padding:4px 8px;border:1.5px dashed var(--line);border-radius:9px}
+.pick[hidden]{display:none}
+.picklab{flex-basis:100%;font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.09em;color:var(--muted)}
+.pick button[aria-pressed="true"]{background:var(--accent-soft);border-color:var(--accent);color:var(--ink);font-weight:600}
+button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.step{margin:0;padding:10px 12px;border-radius:7px;background:var(--accent-soft);font-size:17px;line-height:1.4;text-wrap:pretty}
+.step b{font-weight:600}
+.zonekey{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:8px}
+.zonekey div{padding:8px 10px;border-radius:7px;font-size:14.5px;line-height:1.35;border:1px solid var(--line)}
+.zonekey b{display:block;font-size:11px;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);margin-bottom:2px}
+.trail{font-family:var(--mono);font-size:13px;color:var(--muted);min-height:1.2em}
+.verdict{font-size:18px;margin:0;text-wrap:pretty}
+.verdict b{font-weight:600}
+.note{font-size:13px;color:var(--muted);margin:0}
+.field{display:flex;flex-direction:column;gap:6px}
+.field>label,.field .lab{font-size:14px;font-weight:600}
+select{font:inherit;font-size:15px;padding:7px 8px;border-radius:7px;border:1px solid var(--line);
+  background:var(--surface);color:var(--ink);width:100%}
+.row{display:flex;align-items:center;gap:10px}
+.row input[type=range]{flex:1;min-width:0;accent-color:var(--accent)}
+.val{font-family:var(--mono);font-variant-numeric:tabular-nums;font-size:15px;min-width:4.5em;text-align:right}
+.desc{font-size:14px;color:var(--muted);margin:0}
+.presetlab{display:flex;align-items:center;gap:8px;font-size:14px;cursor:pointer}
+.presetlab input{width:17px;height:17px;margin:0;accent-color:var(--accent)}
+.tblock{display:flex;flex-direction:column;gap:8px;padding:10px 12px;border:1px solid var(--line);border-radius:9px;transition:opacity .3s}
+.tblock[hidden]{display:none}
+.tblock.active{border-color:var(--accent);box-shadow:inset 3px 0 0 var(--accent)}
+.tblock.dim{opacity:.55}
+.thead{font-size:15px}
+.tnum{font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.09em;color:var(--accent);margin-right:4px}
+.tname{font-weight:600}
+.tstate{font-size:13px;color:var(--muted)}
+.push{font-size:14.5px;margin:0;padding:8px 10px;border-radius:7px;background:var(--accent-soft)}
+.push b{font-weight:600}
+.sep{border:0;border-top:1px solid var(--line);margin:2px 0}
+.formal{display:none;color:var(--accent);font-weight:500}
+body.formal-on .formal{display:inline}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:7px;overflow:hidden}
+.seg button{border:0;border-radius:0;padding:5px 10px;font-size:13px}
+.seg button[aria-pressed="true"]{background:var(--accent);color:var(--surface)}
+.gridhead{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap}
+#bar .sans{font-family:var(--sans)} #bar .mono{font-family:var(--mono)}
+.mtag{display:block;font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.08em;color:var(--ink);margin-bottom:2px}
+.caveat{font-size:12.5px;color:var(--muted);margin:0}
+</style>
+
+<div class="wrap">
+  <header>
+    <div>
+      <h1>Sure Enough?</h1>
+      <p class="tagline">Move on, keep looking, or act</p>
+    </div>
+    <div class="options" role="group" aria-label="Options">
+      <span class="optlab">Options</span>
+      <label><input type="checkbox" id="twoLines" checked> Three choices: move on, keep looking, or act</label>
+      <label><input type="checkbox" id="preview"> Preview where each result would land</label>
+      <label><input type="checkbox" id="formal"> Show the formal names</label>
+    </div>
+  </header>
+
+  <div class="main">
+    <div class="col">
+      <div class="card" id="gridCard">
+        <div class="gridhead">
+          <div style="min-width:0">
+            <h2>Animals like this one</h2>
+            <p class="headline" id="headline"></p>
+          </div>
+          <div class="seg" role="group" aria-label="How many animals">
+            <button id="n100" aria-pressed="true">100</button>
+            <button id="n1000" aria-pressed="false">1,000</button>
+          </div>
+        </div>
+        <svg id="grid" role="img" aria-label="Grid of animals, with and without the condition"></svg>
+        <div class="legend">
+          <span><i class="sw" style="background:var(--sick)"></i><span id="lgSick">sick</span></span>
+          <span><i class="sw" style="background:var(--well)"></i><span id="lgWell">not sick</span></span>
+          <span><i class="sw" style="background:transparent;border:2.5px solid var(--pos)"></i>tested positive</span>
+          <span><i class="sw" style="background:transparent;border:2.5px dashed var(--accent)"></i>tested negative</span>
+        </div>
+        <p class="step" id="step" aria-live="polite"></p>
+        <div class="buttons">
+          <button class="primary" id="lockIn">Lock in our numbers</button>
+          <button class="primary" id="run">Run the test</button>
+          <span class="pick" id="pick" role="group" aria-label="Choose your patient's result"><span class="picklab">You pick the result</span>
+          <button id="keepPos" disabled aria-pressed="false">What if my patient tested positive?</button>
+          <button id="keepNeg" disabled aria-pressed="false">What if my patient tested negative?</button></span>
+          <button id="again" disabled>Run a second test</button>
+          <button id="change">Change our numbers</button>
+          <button id="reset">Start over</button>
+        </div>
+        <div class="trail" id="trail"></div>
+      </div>
+
+      <div class="card" id="barCard">
+        <h2><span id="barTitle">How sure am I</span> <span class="formal">(probability of disease)</span></h2>
+        <svg id="bar" viewBox="0 0 1000 236" role="img" aria-label="Scale from 0 to 100 percent showing where you start and where each test result would move you"></svg>
+        <div class="legend"><span><i class="sw" style="background:var(--surface);border:2.5px solid var(--ink)"></i>where you start, before testing</span><span><i class="sw" style="background:var(--sick)"></i>where a positive moves you</span><span><i class="sw" style="background:var(--accent)"></i>where a negative moves you</span></div>
+        <div class="zonekey" id="zoneKey"></div>
+        <p class="verdict" id="verdict"></p>
+        <p class="note" id="roundNote" hidden></p>
+        <p class="push" id="push"></p>
+      </div>
+
+      <div class="card" id="linesCard">
+        <div class="field">
+          <span class="lab">Which mistake is worse? <span class="formal">(sets the treatment threshold)</span></span>
+          <div class="row setonly" style="font-size:13px;color:var(--muted)">
+            <span id="harmLeft" style="flex:1"></span><span id="harmRight" style="flex:1;text-align:right"></span>
+          </div>
+          <div class="row setonly"><input type="range" id="harm" min="-2" max="2" step="0.05" aria-label="Which mistake is worse"></div>
+          <p class="desc" id="harmSay"></p>
+        </div>
+        <div class="field setonly" id="lowField" hidden>
+          <span class="lab">Below this I'd stop looking and move on <span class="formal">(testing threshold)</span></span>
+          <div class="row"><input type="range" id="low" min="0" max="95" step="0.5" aria-label="Stop looking line"><span class="val" id="lowVal"></span></div>
+          <p class="desc" id="lowSay"></p>
+        </div>
+      </div>
+    </div>
+
+    <div class="col">
+      <div class="card">
+        <div class="field">
+          <label for="case">Patient</label>
+          <select id="case"></select>
+          <p class="desc" id="caseDesc"></p>
+          <label class="presetlab setonly"><input type="checkbox" id="presets"> Fill in suggested numbers for this patient</label>
+        </div>
+        <div class="field setonly">
+          <span class="lab"><span id="startLab">Before testing</span> <span class="formal">(pretest probability, which here is the prevalence among animals like this one)</span></span>
+          <div class="row">
+            <input type="range" id="start" min="0.5" max="99.5" step="0.5" aria-label="Starting point">
+            <span class="val" id="startVal"></span>
+          </div>
+          <p class="desc" id="startNote" hidden>Locked: the first test set this. Press Start over to change it.</p>
+        </div>
+        <hr class="sep">
+        <p class="desc" id="testsNote"></p>
+        <div class="tblock" id="tb0">
+          <div class="thead"><span class="tnum">Test 1</span> <span class="tname" id="t0name"></span> <span class="tstate" id="t0state"></span></div>
+          <div class="tsum lockonly" id="t0sum"></div>
+          <div class="field setonly">
+            <span class="lab"><span class="seLab"></span> <span class="formal">(sensitivity)</span></span>
+            <div class="row"><input type="range" id="se0" min="10" max="100" step="1" aria-label="Test 1 sensitivity"><span class="val" id="se0Val"></span></div>
+          </div>
+          <div class="field setonly">
+            <span class="lab"><span class="spLab"></span> <span class="formal">(specificity)</span></span>
+            <div class="row"><input type="range" id="sp0" min="10" max="100" step="1" aria-label="Test 1 specificity"><span class="val" id="sp0Val"></span></div>
+          </div>
+        </div>
+        <div class="tblock" id="tb1">
+          <div class="thead"><span class="tnum">Test 2</span> <span class="tname" id="t1name"></span> <span class="tstate" id="t1state"></span></div>
+          <div class="tsum lockonly" id="t1sum"></div>
+          <div class="field setonly">
+            <span class="lab"><span class="seLab"></span> <span class="formal">(sensitivity)</span></span>
+            <div class="row"><input type="range" id="se1" min="10" max="100" step="1" aria-label="Test 2 sensitivity"><span class="val" id="se1Val"></span></div>
+          </div>
+          <div class="field setonly">
+            <span class="lab"><span class="spLab"></span> <span class="formal">(specificity)</span></span>
+            <div class="row"><input type="range" id="sp1" min="10" max="100" step="1" aria-label="Test 2 specificity"><span class="val" id="sp1Val"></span></div>
+          </div>
+        </div>
+        <div class="buttons"><button id="swap">Swap the order of the tests</button></div>
+        <p class="desc"><a href="../test-bench/" target="_blank" rel="noopener" style="color:var(--accent);font-weight:600">Play with the test on its own →</a> Drag the numbers live, combine two tests, or move a cutoff.</p>
+      </div>
+      <p class="caveat">Repeat tests are treated as independent of each other, which real tests often are not.</p>
+    </div>
+  </div>
+</div>
+
+<script>
+const CASES = [
+  {id:"fiv-colony", name:"Colony cat, trap-neuter-return (FIV)", noun:"cats", cond:"are infected with FIV",
+   desc:"An adult cat trapped for a TNR program. The plan is to euthanize cats that test positive.",
+   start:2, act:"euthanize", fpHarm:"Euthanizing a cat that isn't infected", fnHarm:"Returning an infected cat to the colony", harm:-1.28,
+   tests:[{name:"FIV antibody test (in-clinic)",se:100,sp:98},{name:"Confirmatory test (Western blot)",se:95,sp:99}]},
+  {id:"fiv-tom", name:"Scarred intact tom, same colony (FIV)", noun:"cats", cond:"are infected with FIV",
+   desc:"Same colony, but an intact adult male with fight wounds. The plan is to euthanize cats that test positive.",
+   start:6, act:"euthanize", fpHarm:"Euthanizing a cat that isn't infected", fnHarm:"Returning an infected cat to the colony", harm:-1.28,
+   tests:[{name:"FIV antibody test (in-clinic)",se:100,sp:98},{name:"Confirmatory test (Western blot)",se:95,sp:99}]},
+  {id:"felv-kitten", name:"Kitten with clinical signs (FeLV)", noun:"kittens", cond:"have FeLV",
+   desc:"A thin, febrile shelter kitten with gingivitis.",
+   start:30, act:"manage as FeLV-positive", fpHarm:"Managing an uninfected kitten as positive", fnHarm:"Missing an infected kitten", harm:-0.6,
+   tests:[{name:"FeLV antigen test (in-clinic)",se:95,sp:94},{name:"Confirmatory test (PCR)",se:95,sp:99}]},
+  {id:"rmsf", name:"Febrile dog, eastern Arizona (RMSF)", noun:"dogs", cond:"have RMSF",
+   desc:"A lethargic, febrile dog from a community with brown dog ticks and recent human RMSF cases.",
+   start:20, act:"start doxycycline", fpHarm:"Doxycycline the dog didn't need", fnHarm:"Missing RMSF in a dog that can die of it", harm:1.28,
+   tests:[{name:"PCR on blood, first visit",se:35,sp:99},{name:"Paired serology, 2 to 3 weeks later",se:90,sp:95}]},
+  {id:"parvo-intake", name:"Healthy puppy at shelter intake (parvo)", noun:"puppies", cond:"are shedding parvovirus",
+   desc:"A bright, normal 12-week-old puppy at intake, with no vaccination history.",
+   start:3, act:"isolate as a parvo case", fpHarm:"Isolating a puppy that isn't infected", fnHarm:"Housing an infected puppy with others", harm:0.95,
+   tests:[{name:"Fecal parvo antigen test (in-clinic)",se:80,sp:99}]},
+  {id:"parvo-sick", name:"Puppy with bloody diarrhea (parvo)", noun:"puppies", cond:"have parvo",
+   desc:"A 10-week-old shelter puppy, vomiting, with hemorrhagic diarrhea.",
+   start:60, act:"isolate as a parvo case", fpHarm:"Isolating a puppy that isn't infected", fnHarm:"Housing an infected puppy with others", harm:0.95,
+   tests:[{name:"Fecal parvo antigen test (in-clinic)",se:80,sp:99},{name:"Fecal parvo PCR",se:98,sp:90}]},
+  {id:"hw-az", name:"Dog born and raised in Arizona (heartworm)", noun:"dogs", cond:"have heartworm",
+   desc:"A healthy 4-year-old dog in for an annual visit, never out of Maricopa County.",
+   start:1, act:"start heartworm treatment", fpHarm:"Treating a dog that doesn't have heartworm", fnHarm:"Missing heartworm in this dog", harm:-0.6,
+   tests:[{name:"Heartworm antigen test (in-clinic)",se:90,sp:98},{name:"Second antigen test, different assay",se:90,sp:98}]},
+  {id:"hw-gulf", name:"Dog transported from the Gulf Coast (heartworm)", noun:"dogs", cond:"have heartworm",
+   desc:"A healthy adult dog brought to Arizona by a rescue transport from Louisiana, no preventive history.",
+   start:15, act:"start heartworm treatment", fpHarm:"Treating a dog that doesn't have heartworm", fnHarm:"Missing heartworm in this dog", harm:-0.6,
+   tests:[{name:"Heartworm antigen test (in-clinic)",se:90,sp:98},{name:"Second antigen test, different assay",se:90,sp:98}]},
+  {id:"hac-classic", name:"Middle-aged dog with classic signs (Cushing's)", noun:"dogs", cond:"have hyperadrenocorticism",
+   desc:"A 10-year-old dog with PU/PD, polyphagia, a pot belly, and alopecia.",
+   start:50, act:"start trilostane", fpHarm:"Treating a dog that doesn't have Cushing's", fnHarm:"Leaving Cushing's untreated", harm:-0.48,
+   tests:[{name:"Urine cortisol:creatinine ratio",se:95,sp:25},{name:"Low-dose dexamethasone suppression test",se:96,sp:70}]},
+  {id:"hac-young", name:"Young Labrador with PU/PD (Cushing's)", noun:"dogs", cond:"have hyperadrenocorticism",
+   desc:"A 3-year-old Labrador drinking and urinating more, otherwise normal.",
+   start:5, act:"start trilostane", fpHarm:"Treating a dog that doesn't have Cushing's", fnHarm:"Leaving Cushing's untreated", harm:-0.48,
+   tests:[{name:"Low-dose dexamethasone suppression test",se:96,sp:70},{name:"Urine cortisol:creatinine ratio",se:95,sp:25}]},
+  {id:"calf", name:"Scouring calf with a slow skin tent (dehydration)", noun:"calves", cond:"are dehydrated enough to need fluids",
+   desc:"A 7-day-old beef calf with diarrhea and a prolonged skin tent.",
+   start:70, act:"give IV fluids", fpHarm:"Fluids a calf didn't need", fnHarm:"Missing a dehydrated calf", harm:0.6,
+   tests:[{name:"Capillary refill time over 2 seconds",se:95,sp:75},{name:"Eye recession into the orbit",se:80,sp:80}]},
+  {id:"custom", name:"Your own case", noun:"animals", cond:"have the disease",
+   desc:"Set the starting point, the test, and the costs yourself.",
+   start:10, act:"act", fpHarm:"Acting on an animal without the disease", fnHarm:"Missing an animal with the disease", harm:0,
+   tests:[{name:"Test A",se:90,sp:90},{name:"Test B",se:80,sp:98}]},
+];
+
+
+/* What each zone means for each patient. "Move on" means treating the disease as ruled out:
+   no more tests and no treatment for it. "Act" means treating it as present without more tests. */
+const ZONES = {
+  "fiv-colony": {move:"Return the cat to the colony as FIV-negative", look:"Hold the cat and run more tests", act:"Euthanize"},
+  "fiv-tom":    {move:"Return the cat to the colony as FIV-negative", look:"Hold the cat and run more tests", act:"Euthanize"},
+  "felv-kitten":{move:"Manage and adopt out as FeLV-negative", look:"House separately and retest", act:"Manage as FeLV-positive"},
+  "rmsf":       {move:"Look for another cause of the fever, no doxycycline", look:"Run tests before deciding", act:"Start doxycycline now"},
+  "parvo-intake":{move:"House with the general population", look:"Hold in intake isolation and test", act:"Isolate and treat as a parvo case"},
+  "parvo-sick": {move:"House with the general population", look:"Hold in intake isolation and test", act:"Isolate and treat as a parvo case"},
+  "hw-az":      {move:"Call the dog negative and continue prevention", look:"Confirm with another test before treating", act:"Start heartworm treatment"},
+  "hw-gulf":    {move:"Call the dog negative and continue prevention", look:"Confirm with another test before treating", act:"Start heartworm treatment"},
+  "hac-classic":{move:"Look for another cause of the signs", look:"Run more endocrine tests", act:"Start trilostane"},
+  "hac-young":  {move:"Look for another cause of the signs", look:"Run more endocrine tests", act:"Start trilostane"},
+  "calf":       {move:"No fluids, keep watching", look:"Examine further before deciding on fluids", act:"Give IV fluids"},
+  "custom":     {move:"Treat it as ruled out: no more tests, no treatment", look:"Test further", act:"Treat it as present"},
+};
+const Z = () => ZONES[S.c.id];
+/* The condition in the singular, so "sure" always says sure of what. */
+const HAS = {"fiv-colony":"has FIV","fiv-tom":"has FIV","felv-kitten":"has FeLV","rmsf":"has RMSF",
+  "parvo-intake":"is shedding parvovirus","parvo-sick":"has parvo","hw-az":"has heartworm","hw-gulf":"has heartworm",
+  "hac-classic":"has Cushing's","hac-young":"has Cushing's","calf":"needs fluids","custom":"has the disease"};
+const has = () => HAS[S.c.id];
+/* "With" and "without" in each case's own terms, not sick and healthy, which sound like clinical signs. */
+const WITH = {"fiv-colony":["with FIV","without FIV"],"fiv-tom":["with FIV","without FIV"],"felv-kitten":["with FeLV","without FeLV"],
+  "rmsf":["with RMSF","without RMSF"],"parvo-intake":["shedding parvovirus","not shedding"],"parvo-sick":["with parvo","without parvo"],
+  "hw-az":["with heartworm","without heartworm"],"hw-gulf":["with heartworm","without heartworm"],
+  "hac-classic":["with Cushing's","without Cushing's"],"hac-young":["with Cushing's","without Cushing's"],
+  "calf":["needing fluids","not needing fluids"],"custom":["with the disease","without the disease"]};
+const W = () => WITH[S.c.id][0], WO = () => WITH[S.c.id][1];
+const ofThem = n => `${n.toLocaleString()} of them ${n===1 ? has() : S.c.cond}`;
+function nf(p){ return p >= 0.01 ? `${+(p*100).toFixed(1)} in 100` : `${Math.round(p*1000)} in 1,000`; }
+const $ = id => document.getElementById(id);
+const S = {c:CASES[0], N:100, start:CASES[0].start/100, ti:0, se:1, sp:.98, harm:CASES[0].harm,
+  low:null, stage:"pop", trail:[], seed:1};
+
+/* ---------- number helpers ---------- */
+function pct(x){
+  const v = x*100;
+  if (v <= 0) return "0%";
+  if (v < 1) return v < 0.1 ? "<0.1%" : v.toFixed(1).replace(/\.0$/,"")+"%";
+  if (v > 99.5 && v < 100) return ">99%";
+  if (v < 10) return (Math.round(v*10)/10).toString()+"%";
+  return Math.round(v)+"%";
+}
+function post(p,se,sp,positive){
+  const a = positive ? p*se : p*(1-se);
+  const b = positive ? (1-p)*(1-sp) : (1-p)*sp;
+  return a+b === 0 ? null : a/(a+b);
+}
+const actLine = () => 1/(1+Math.pow(10,S.harm));
+function lowLine(){ const t = actLine(); return Math.min(S.low ?? t/5, t); }
+function zoneOf(p){
+  if (p == null) return null;
+  if (p >= actLine()) return "act";
+  if ($("twoLines").checked && p < lowLine()) return "move";
+  return $("twoLines").checked ? "look" : "hold";
+}
+const zoneWords = {act:()=>`act (${lc(Z().act)})`, hold:()=>`hold off (don't ${S.c.act} yet)`, look:()=>`keep looking (${lc(Z().look)})`, move:()=>`move on (${lc(Z().move)})`};
+
+/* ---------- seeded shuffle so the grid looks the same each time ---------- */
+function rng(seed){ let s = seed>>>0; return ()=>{ s = (s*1664525+1013904223)>>>0; return s/4294967296; }; }
+
+/* ---------- population ---------- */
+let animals = [];
+function counts(){
+  const N = S.N, sick = Math.round(N*S.start), well = N-sick;
+  const tp = Math.round(sick*S.se), fp = Math.round(well*(1-S.sp));
+  return {N, sick, well, tp, fp, fn:sick-tp, tn:well-fp};
+}
+function buildAnimals(){
+  const k = counts(); animals = [];
+  for (let i=0;i<k.sick;i++) animals.push({sick:true, pos:i<k.tp});
+  for (let i=0;i<k.well;i++) animals.push({sick:false, pos:i<k.fp});
+  const r = rng(S.seed*7919 + S.N), order = animals.map((_,i)=>i);
+  for (let i=order.length-1;i>0;i--){ const j=Math.floor(r()*(i+1)); [order[i],order[j]]=[order[j],order[i]]; }
+  order.forEach((ai,slot)=>animals[ai].slot=slot);
+}
+function geom(){
+  const cols = S.N===100 ? 20 : 50, rows = Math.ceil(S.N/cols);
+  const cell = S.N===100 ? 46 : 18.4, pad = 14;
+  return {cols, rows, cell, pad, w:cols*cell+pad*2, h:rows*cell+pad*2, r: S.N===100 ? 15 : 6.2};
+}
+function slotXY(slot,g){ return [g.pad + (slot%g.cols + .5)*g.cell, g.pad + (Math.floor(slot/g.cols)+.5)*g.cell]; }
+
+function drawGrid(){
+  const svg = $("grid"), g = geom();
+  svg.setAttribute("viewBox", `0 0 ${g.w} ${g.h}`);
+  svg.innerHTML = "";
+  /* During setup the grid stays hidden, so the class commits to its numbers before seeing them.
+     Watching the dots move with the sliders is Test Bench's job. */
+  if (S.stage==="setup"){
+    svg.innerHTML = `<rect x="${g.pad}" y="${g.pad}" width="${g.w-2*g.pad}" height="${g.h-2*g.pad}" rx="10" style="fill:var(--surface-2);stroke:var(--line);stroke-dasharray:6 6"/>`
+      + `<text x="${g.w/2}" y="${g.h/2+6}" text-anchor="middle" font-size="${S.N===100?22:20}" style="fill:var(--muted)" class="sans">Lock in your numbers to see your ${S.N.toLocaleString()} ${S.c.noun}</text>`;
+    animals = []; return;
+  }
+  const NS = "http://www.w3.org/2000/svg";
+  animals.forEach(a=>{
+    const el = document.createElementNS(NS,"g");
+    const c = document.createElementNS(NS,"circle");
+    c.setAttribute("r", g.r); c.setAttribute("cx",0); c.setAttribute("cy",0);
+    c.style.fill = a.sick ? "var(--sick)" : "var(--well)";
+    el.appendChild(c);
+    const ring = document.createElementNS(NS,"circle");
+    ring.setAttribute("r", g.r + (S.N===100?4:2)); ring.setAttribute("fill","none");
+    // Positives get a solid dark ring; negatives a dashed blue one, so every tested dot looks tested.
+    ring.style.stroke = a.pos ? "var(--pos)" : "var(--accent)"; ring.setAttribute("stroke-width", S.N===100?3.5:1.6);
+    if (!a.pos) ring.setAttribute("stroke-dasharray", S.N===100 ? "5 3.5" : "2.2 1.6");
+    ring.style.opacity = 0; ring.style.transition = "opacity .35s";
+    el.appendChild(ring);
+    a.el = el; a.ring = ring;
+    svg.appendChild(el);
+  });
+  layout();
+}
+function layout(){
+  const g = geom(), st = S.stage;
+  let keep = null;
+  if (st==="keptPos") keep = a=>a.pos;
+  if (st==="keptNeg") keep = a=>!a.pos;
+  let order = animals;
+  if (keep){
+    const kept = animals.filter(keep).sort((a,b)=>(b.sick-a.sick)||(a.slot-b.slot));
+    kept.forEach((a,i)=>a.view=i);
+  }
+  animals.forEach(a=>{
+    const slot = keep ? (keep(a) ? a.view : a.slot) : a.slot;
+    const [x,y] = slotXY(slot,g);
+    a.el.style.transform = `translate(${x}px,${y}px)`;
+    a.el.style.opacity = keep && !keep(a) ? 0 : 1;
+    a.ring.style.opacity = (st!=="pop" && st!=="setup") ? 1 : 0;
+  });
+}
+
+/* ---------- certainty bar ---------- */
+function drawBar(){
+  /* The bar is a scale, not a slider. A hollow dot marks where you start; arrows show where a
+     positive (above the bar) or a negative (below it) would move you. After the grid is sorted,
+     only the arrow for the result you kept remains. */
+  const svg = $("bar"), W = Math.max(520, Math.round(svg.clientWidth || 1000)), X = p => 40 + p*(W-80);
+  svg.setAttribute("viewBox", `0 0 ${W} 236`);
+  if (S.stage==="setup"){
+    let e = `<rect x="40" y="86" width="${W-80}" height="32" style="fill:var(--surface-2);stroke:var(--line)"/>`;
+    e += `<text x="${W/2}" y="107" text-anchor="middle" font-size="15" style="fill:var(--muted)" class="sans">Lock in your numbers to see where you stand</text>`;
+    [0,.25,.5,.75,1].forEach(p=>{ e += `<text x="${X(p)}" y="206" text-anchor="middle" font-size="12" style="fill:var(--muted)" class="mono">${p*100}%</text>`; });
+    svg.innerHTML = e; return;
+  }
+  const two = $("twoLines").checked, t = actLine(), lo = lowLine();
+  const hide = !$("preview").checked && (S.stage==="pop"||S.stage==="tested");
+  const pp = post(S.start,S.se,S.sp,true), pn = post(S.start,S.se,S.sp,false);
+  const showPos = S.stage==="keptPos" || ((S.stage==="pop"||S.stage==="tested") && !hide);
+  const showNeg = S.stage==="keptNeg" || ((S.stage==="pop"||S.stage==="tested") && !hide);
+  const big = S.stage==="keptPos" || S.stage==="keptNeg";
+  const formal = document.body.classList.contains("formal-on");
+  const y0 = 86, y1 = 118, ym = (y0+y1)/2;
+  let h = `<defs>
+    <marker id="ahPos" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 Z" style="fill:var(--sick)"/></marker>
+    <marker id="ahNeg" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 Z" style="fill:var(--accent)"/></marker>
+  </defs>`;
+  // zones
+  if (two) {
+    h += `<rect x="${X(0)}" y="${y0}" width="${X(lo)-X(0)}" height="${y1-y0}" style="fill:var(--zone-move)"/>`;
+    h += `<rect x="${X(lo)}" y="${y0}" width="${X(t)-X(lo)}" height="${y1-y0}" style="fill:var(--zone-look)"/>`;
+  } else {
+    h += `<rect x="${X(0)}" y="${y0}" width="${X(t)-X(0)}" height="${y1-y0}" style="fill:var(--surface-2)"/>`;
+  }
+  h += `<rect x="${X(t)}" y="${y0}" width="${X(1)-X(t)}" height="${y1-y0}" style="fill:var(--zone-act)"/>`;
+  h += `<rect x="${X(0)}" y="${y0}" width="${W-80}" height="${y1-y0}" fill="none" style="stroke:var(--line)"/>`;
+  const dots = [];
+  if (showPos && pp!=null) dots.push(X(pp));
+  if (showNeg && pn!=null) dots.push(X(pn));
+  const zl = (a,b,txt)=>{ const c = (X(a)+X(b))/2, half = txt.length*3.7+14;
+    if (dots.some(x=>Math.abs(x-c) < half)) return;
+    if (X(b)-X(a) > txt.length*7.4+12) h += `<text x="${(X(a)+X(b))/2}" y="${ym+5}" text-anchor="middle" font-size="14" style="fill:var(--muted)" class="sans">${txt}</text>`; };
+  if (two){ zl(0,lo,"move on"); zl(lo,t,"keep looking"); } else zl(0,t,"hold off");
+  zl(t,1,"act");
+  // the line(s) for acting, labeled at the bottom with the tick labels
+  const line = (p,lab)=>{
+    h += `<line x1="${X(p)}" x2="${X(p)}" y1="${y0-4}" y2="${y1+4}" style="stroke:var(--ink)" stroke-width="3"/>`;
+    h += `<text x="${X(p)}" y="226" text-anchor="${p>.85?"end":p<.15?"start":"middle"}" font-size="13" font-weight="600" style="fill:var(--ink)" class="mono">${lab}</text>`;
+  };
+  line(t, (formal?"treatment threshold ":"line for acting ")+pct(t));
+  if (two) line(lo, (formal?"testing threshold ":"stop looking and move on ")+pct(lo));
+  [0,.25,.5,.75,1].forEach(p=>{ h += `<text x="${X(p)}" y="206" text-anchor="middle" font-size="12" style="fill:var(--muted)" class="mono">${p*100}%</text>`; });
+  // arrows from the starting point
+  const anchorFor = x => x < 110 ? "start" : x > W-110 ? "end" : "middle";
+  const arrow = (p,above,col,marker,lab)=>{
+    if (p==null) return;
+    const xs = X(S.start), xe = X(p), yb = above ? y0 : y1, dir = above ? -1 : 1;
+    const span = Math.abs(xe-xs), lift = Math.min(58, 18 + span*0.12);
+    const ly = above ? yb - lift - 14 : yb + lift + 24;
+    if (span < 10){
+      h += `<circle cx="${xe}" cy="${yb + dir*12}" r="5" style="fill:${col}"/>`;
+      h += `<text x="${xe}" y="${ly}" text-anchor="${anchorFor(xe)}" font-size="${big?16:14}" font-weight="600" style="fill:${col}" class="sans">${lab} (barely moves)</text>`;
+      return;
+    }
+    const cx = (xs+xe)/2, cy = yb + dir*lift*2;
+    h += `<path d="M${xs} ${yb+dir*2} Q${cx} ${cy} ${xe} ${yb+dir*2}" fill="none" style="stroke:${col}" stroke-width="${big?3.5:2.5}" marker-end="url(#${marker})"/>`;
+    h += `<circle cx="${xe}" cy="${ym}" r="${big?9:7}" style="fill:${col};stroke:var(--surface)" stroke-width="2"/>`;
+    h += `<text x="${xe}" y="${ly}" text-anchor="${anchorFor(xe)}" font-size="${big?16:14}" font-weight="600" style="fill:${col}" class="sans">${lab}</text>`;
+  };
+  if (showPos) arrow(pp, true, "var(--sick)", "ahPos", (formal?"PPV ":"if positive ")+pct(pp));
+  if (showNeg) arrow(pn, false, "var(--accent)", "ahNeg", (formal?"1 − NPV ":"if negative ")+pct(pn));
+  // starting point: hollow dot on the bar, labeled inside the top-left area
+  const xs = X(S.start);
+  h += `<circle cx="${xs}" cy="${ym}" r="8" style="fill:var(--surface);stroke:var(--ink)" stroke-width="3"/>`;
+  // label sits up and to the left of the dot, since a positive always arcs to the right
+  const roomLeft = xs > 170;
+  h += `<text x="${roomLeft ? xs-14 : xs+14}" y="${y0-10}" text-anchor="${roomLeft ? "end" : "start"}" font-size="14" font-weight="600" style="fill:var(--ink)" class="sans">${(formal?"pretest = prevalence ":"before testing ")+pct(S.start)}</text>`;
+  svg.innerHTML = h;
+}
+
+/* ---------- words ---------- */
+function times(x){ return x >= 10 ? Math.round(x) : (Math.round(x*10)/10); }
+function strength(lr){ return lr >= 10 ? "a strong push" : lr >= 5 ? "a moderate push" : lr >= 2 ? "a modest push" : "a weak push"; }
+function pushText(){
+  /* Plain counts side by side, then what the result does to the chance. The ratio of the two
+     counts is the likelihood ratio, shown only with the formal names on. */
+  const se=S.se, sp=S.sp, n=S.c.noun;
+  const f = document.body.classList.contains("formal-on");
+  if (se + sp <= 1.0001) return `This test is no better than a coin toss: a positive is no more common in ${n} ${W()} than in ${n} ${WO()}, so no result can change the chance.${se+sp<0.999?" (Here it is worse than that, since it points the wrong way.)":""}`;
+  const tpos = Math.round(se*100), fpos = Math.round((1-sp)*100), fneg = 100-tpos, tneg = Math.round(sp*100);
+  const lrp = sp>=1 ? Infinity : se/(1-sp), lrnInv = se>=1 ? Infinity : sp/(1-se);
+  const effect = (r,dir) => r===Infinity ? (dir>0 ? "<b>rules it in</b>" : "<b>rules it out</b>")
+    : r >= 10 ? `<b>${dir>0?"raises":"lowers"} the chance a lot</b>` : r >= 5 ? `<b>${dir>0?"raises":"lowers"} the chance a fair amount</b>`
+    : r >= 2 ? `<b>${dir>0?"raises":"lowers"} the chance a little</b>` : `<b>barely changes the chance</b>`;
+  const gap = r => r===Infinity ? "" : r >= 10 ? "That's a big gap, so " : r >= 2 ? "That's a modest gap, so " : "Those are close, so ";
+  const posLine = sp>=1
+    ? `<b>If positive:</b> ${tpos} of 100 ${n} ${W()} test positive, and none of the ${n} ${WO()} do. A positive ${effect(lrp,1)}.`
+    : `<b>If positive:</b> ${tpos} of 100 ${n} ${W()} test positive, but only ${fpos} of 100 ${n} ${WO()} do. ${gap(lrp)}a positive ${effect(lrp,1)}.`;
+  const negLine = se>=1
+    ? `<b>If negative:</b> none of the ${n} ${W()} test negative, compared with ${tneg} of 100 ${WO()}. A negative ${effect(lrnInv,-1)}.`
+    : `<b>If negative:</b> ${fneg} of 100 ${n} ${W()} test negative, compared with ${tneg} of 100 ${WO()}. ${gap(lrnInv)}a negative ${effect(lrnInv,-1)}.`;
+  const formal = f ? `<br><span class="formal" style="display:inline">LR+ ${lrp===Infinity?"∞":times(lrp)}, LR− ${Math.round((1-se)/sp*100)/100}. Each is the ratio of the two counts in its line.</span>` : "";
+  return posLine + "<br>" + negLine + formal;
+}
+function harmText(){
+  const R = Math.pow(10,S.harm), t = actLine();
+  const lead = R >= 1.05 ? `${S.c.fnHarm} is about <b>${times(R)} times</b> as bad as ${lc(S.c.fpHarm)}.`
+    : R <= 0.95 ? `${S.c.fpHarm} is about <b>${times(1/R)} times</b> as bad as ${lc(S.c.fnHarm)}.`
+    : `Both mistakes are about equally bad.`;
+  if (S.stage==="setup") return lead;
+  return `${lead} So ${S.c.act} once the chance this ${one(S.c.noun)} ${has()} reaches about <b>${pct(t)}</b>.`;
+}
+const lc = s => s.charAt(0).toLowerCase()+s.slice(1);
+function verdictText(){
+  if (S.stage==="setup") return "";
+  const pp = post(S.start,S.se,S.sp,true), pn = post(S.start,S.se,S.sp,false);
+  const z0 = zoneOf(S.start), zp = zoneOf(pp), zn = zoneOf(pn), k = counts();
+  if (S.stage==="pop" || S.stage==="tested"){
+    if (!$("preview").checked) return S.stage==="pop" ? "Where do you think a positive would land you? A negative? Make your call, then run the test." : "Pick a result for your patient to see where you'd land.";
+    if (zp===z0 && zn===z0) return `Whatever this test says, you'd still <b>${zoneWords[z0]()}</b>. It won't change what you do.`;
+    const sp = `If positive: <b>${zoneWords[zp]()}</b>${zp===z0?" (no change)":""}.`;
+    const sn = `If negative: <b>${zoneWords[zn]()}</b>${zn===z0?" (no change)":""}.`;
+    return `${sp} ${sn} This test can change what you do.`;
+  }
+  if (S.stage==="keptPos"){
+    const n = k.tp+k.fp;
+    if (n===0) return `None of the ${S.N.toLocaleString()} tested positive. Try 1,000 animals.`;
+    return `Of the <b>${n}</b> that tested positive, <b>${ofThem(k.tp)}</b>. You landed at <b>${pct(pp)}</b>, so <b>${zoneWords[zp]()}</b>.`;
+  }
+  const n = k.fn+k.tn;
+  return `Of the <b>${n.toLocaleString()}</b> that tested negative, <b>${ofThem(k.fn)}</b> anyway. You landed at <b>${pct(pn)}</b>, so <b>${zoneWords[zn]()}</b>.`;
+}
+function roundNote(){
+  const k = counts(), el = $("roundNote");
+  let msg = "";
+  if (S.stage==="keptPos" && k.tp+k.fp>0){
+    const g = k.tp/(k.tp+k.fp), e = post(S.start,S.se,S.sp,true);
+    if (Math.abs(g-e) > .03) msg = `The grid rounds to whole animals, so its count gives ${pct(g)}. Switch to 1,000 for a closer picture.`;
+  }
+  if (S.stage==="keptNeg" && k.fn+k.tn>0){
+    const g = k.fn/(k.fn+k.tn), e = post(S.start,S.se,S.sp,false);
+    if (Math.abs(g-e) > .03) msg = `The grid rounds to whole animals, so its count gives ${pct(g)}. Switch to 1,000 for a closer picture.`;
+  }
+  if (S.stage==="pop" && S.N===100 && Math.round(S.N*S.start)===0) msg = `At this starting point there is less than 1 ${one(S.c.noun)} ${W()} per 100. Switch to 1,000.`;
+  el.hidden = !msg; el.textContent = msg;
+}
+
+/* ---------- step prompts ---------- */
+function one(noun){ return ({cats:"cat",kittens:"kitten",dogs:"dog",puppies:"puppy",calves:"calf",animals:"animal"})[noun] || noun; }
+function nextTestName(){ return S.ti+1 < S.tests.length ? S.tests[S.ti+1].name : null; }
+function stepText(){
+  const k = counts(), n1 = one(S.c.noun);
+  if (S.stage==="setup") return `<b>Set up.</b> Agree on your numbers before you see what they mean: how common this is in ${S.c.noun} like your patient (the starting point), how good ${S.tests.length>1?"each test":"the test"} is, which mistake is worse, and where you'd stop looking and move on. Then press <b>Lock in our numbers</b>.`;
+  if (S.stage==="pop"){
+    const z0 = zoneOf(S.start), z = Z();
+    const flag = z0==="move" ? `You start in <b>move on</b> (${lc(z.move)}). On your numbers you wouldn't test this ${n1} at all. Run the test anyway to see why. `
+      : z0==="act" ? `You start in <b>act</b> (${lc(z.act)}). On your numbers you'd act without testing. Run the test anyway to see whether any result would change that. `
+      : z0==="look" ? `You start in <b>keep looking</b>, so a test might help. ` : `You start below your line for acting, so a test might help. `;
+    const lead = S.prior
+      ? `<b>Step 1, next test.</b> Your starting point is now <b>${pct(S.start)}</b>, which is where the ${lc(S.prior.name)} left you. Every dot here is a ${n1} like your patient that also tested ${S.prior.positive?"positive":"negative"} on it. `
+      : `<b>Step 1.</b> Each dot is one ${n1} like your patient. Red dots are ${S.c.noun} ${W()}, and your patient could be any one of them. `;
+    const runName = S.prior ? "Run test 2" : "Run the test";
+    return lead + flag + (!$("preview").checked ? `Before you test, call it: if the result is positive, what will the chance be that your patient ${has()}? Then press <b>${runName}</b>.` : `Press <b>${runName}</b>.`);
+  }
+  if (S.stage==="tested") return `<b>Step 2.</b> Every dot has been tested. A solid dark ring means it tested positive, and a dashed blue ring means it tested negative. Notice the solid rings on dots that aren't red, and the dashed rings on red dots. In real life the lab tells you your patient's result. Here you choose it, so you can see both. Press <b>What if my patient tested positive?</b>, then try negative.`;
+  const pos = S.stage==="keptPos", n = pos ? k.tp+k.fp : k.fn+k.tn, sick = pos ? k.tp : k.fn;
+  const p = post(S.start,S.se,S.sp,pos), nt = nextTestName();
+  return `<b>Step 3.</b> Your patient is one of these ${n.toLocaleString()} ${pos?"positives":"negatives"}, and ${ofThem(sick)}. So the chance your patient ${has()} is about <b>${pct(p)}</b>. Is that past your line?` +
+    ` Why so far, or so little? See <b>Why it moved</b> under the verdict.` + ` To see the other result, press <b>What if my patient tested ${pos?"negative":"positive"}?</b>` + (nt ? ` To check further, press <b>Run a second test</b>.` : ` Press <b>Start over</b> to try another patient or result.`);
+}
+
+/* ---------- render ---------- */
+function render(rebuild){
+  const k = counts();
+  $("headline").innerHTML = `<b>${k.sick.toLocaleString()}</b> of ${S.N.toLocaleString()} ${S.c.noun} like this one${S.prior ? ` that tested ${S.prior.positive?"positive":"negative"} on the ${lc(S.prior.name)}` : ""} ${S.c.cond}.` +
+    ` <span class="formal">(Prevalence ${pct(S.start)}, which is this patient's pretest probability.)</span>`;
+  $("lgSick").textContent = `${S.c.noun} ${W()}`; $("lgWell").textContent = `${S.c.noun} ${WO()}`;
+  document.querySelectorAll(".seLab").forEach(el=>el.textContent = `Out of 100 ${S.c.noun} ${W()}, it catches`);
+  document.querySelectorAll(".spLab").forEach(el=>el.textContent = `Out of 100 ${S.c.noun} ${WO()}, it clears`);
+  $("startVal").textContent = nf(S.start);
+  $("startLab").textContent = S.prior ? `Now: how many of 100 ${S.c.noun} like this one ${S.c.cond}?`
+    : `Before testing: how many of 100 ${S.c.noun} like this one ${S.c.cond}?`;
+  $("barTitle").textContent = `How sure am I that this ${one(S.c.noun)} ${has()}?`;
+  const setup = S.stage==="setup";
+  ["start","se0","sp0","se1","sp1","harm","low"].forEach(id=>$(id).disabled = !setup);
+  /* Both tests are set during setup and locked together. The one in use is outlined;
+     after test 1 is run, its block dims. */
+  document.body.classList.toggle("locked", !setup);
+  const twoT = S.tests.length > 1;
+  $("tb1").hidden = !twoT; $("swap").hidden = !twoT || !setup;
+  $("testsNote").textContent = !twoT ? "This case has one test."
+    : setup ? "Set both tests now. Test 2 is used only if you press Run a second test."
+    : "Locked in. Press Change our numbers to adjust.";
+  S.tests.forEach((t,i)=>{
+    $(`t${i}name`).textContent = t.name;
+    $(`t${i}sum`).innerHTML = `Catches <b>${Math.round(t.se*100)}</b> of 100 ${W()}, clears <b>${Math.round(t.sp*100)}</b> of 100 ${WO()}.`;
+    $(`se${i}`).value = Math.round(t.se*100); $(`sp${i}`).value = Math.round(t.sp*100);
+    $(`se${i}Val`).textContent = Math.round(t.se*100); $(`sp${i}Val`).textContent = Math.round(t.sp*100);
+    $(`tb${i}`).classList.toggle("active", !setup && i===S.ti);
+    $(`tb${i}`).classList.toggle("dim", !setup && i<S.ti);
+    $(`t${i}state`).textContent = setup ? (i===1 ? "(if you run one)" : "") : i<S.ti ? "(done)" : i===S.ti ? "(in use)" : "(next)";
+  });
+  $("startNote").hidden = setup;
+  $("startNote").textContent = S.prior ? "Locked: the first test set this. Press Change our numbers or Start over to go back."
+    : "Locked in. Press Change our numbers to adjust.";
+  // The explanation of why a result moves you comes after students have seen it move, unless previewing.
+  const keptNow = S.stage==="keptPos" || S.stage==="keptNeg";
+  $("push").hidden = !(keptNow || $("preview").checked);
+  $("push").innerHTML = `<span class="mtag" style="color:var(--accent)">Why it moved as much as it did</span>` + pushText() +
+    `<br><span style="color:var(--muted)">It takes both numbers. What matters is the gap between how often ${S.c.noun} ${W()} and ${S.c.noun} ${WO()} get the result your patient got.</span>`;
+  $("harmLeft").innerHTML = `<span class="mtag">Acting when you shouldn't</span>← ${S.c.fpHarm.toLowerCase()} is worse`;
+  $("harmRight").innerHTML = `<span class="mtag">Not acting when you should</span>${S.c.fnHarm.toLowerCase()} is worse →`;
+  $("harmSay").innerHTML = harmText();
+  $("lowField").hidden = !$("twoLines").checked;
+  // During setup the slider shows the class's raw choice, so it doesn't reveal the line for acting.
+  const setupLow = S.stage==="setup";
+  const rawLow = S.low ?? lowLine();
+  $("low").max = setupLow ? 95 : Math.floor(actLine()*200)/2;
+  $("low").value = (setupLow ? rawLow : lowLine())*100;
+  $("lowVal").textContent = pct(setupLow ? rawLow : lowLine());
+  const capped = !setupLow && S.low != null && S.low > actLine();
+  $("lowSay").innerHTML = setupLow
+    ? `If the chance this ${one(S.c.noun)} ${has()} is below this line, you're sure enough to rule it out, stop the workup, and move on. This line drops when more testing is cheap and safe, and rises when testing is costly or risky, or would take time and money away from other animals.`
+    : `If the chance this ${one(S.c.noun)} ${has()} is below <b>${pct(lowLine())}</b>, you're sure enough to rule it out, stop the workup, and move on. Between ${pct(lowLine())} and ${pct(actLine())} you'd keep looking.${capped ? ` (You set this line above your line for acting, so it was moved down to match. With these numbers there is no keep-looking zone.)` : ""} This line drops when more testing is cheap and safe, and rises when testing is costly or risky, or would take time and money away from other animals.`;
+  if (rebuild) { buildAnimals(); drawGrid(); } else layout();
+  drawBar();
+  $("verdict").innerHTML = verdictText();
+  roundNote();
+  $("run").disabled = S.stage!=="pop";
+  $("run").hidden = setup || S.stage!=="pop";
+  $("run").textContent = S.prior ? `Run test 2: ${S.tests[S.ti].name}` : `Run the test: ${S.tests[S.ti].name}`;
+  $("keepPos").disabled = S.stage==="pop";
+  $("keepNeg").disabled = S.stage==="pop";
+  $("keepPos").setAttribute("aria-pressed", S.stage==="keptPos");
+  $("keepNeg").setAttribute("aria-pressed", S.stage==="keptNeg");
+  ["pick","again","change"].forEach(id=>$(id).hidden = setup);
+  $("lockIn").hidden = !setup;
+  $("zoneKey").hidden = setup;
+  $("again").disabled = !(S.stage==="keptPos"||S.stage==="keptNeg");
+  $("trail").textContent = S.trail.join("  →  ");
+  $("step").innerHTML = stepText();
+  const two = $("twoLines").checked, z = Z();
+  $("zoneKey").innerHTML = (two
+    ? `<div style="background:var(--zone-move)"><b>Move on: chance below ${pct(lowLine())}</b>${z.move}</div>
+       <div style="background:var(--zone-look)"><b>Keep looking: ${pct(lowLine())} to ${pct(actLine())}</b>${z.look}</div>`
+    : `<div style="background:var(--surface-2)"><b>Hold off: chance below ${pct(actLine())}</b>Don't ${lc(z.act)} yet</div>`)
+    + `<div style="background:var(--zone-act)"><b>Act: chance above ${pct(actLine())}</b>${z.act}</div>`;
+  const nt = nextTestName();
+  $("again").textContent = nt ? `Run a second test: ${nt}` : "Run a second test";
+  if (!nt) $("again").disabled = true;
+  $("n100").setAttribute("aria-pressed", S.N===100); $("n1000").setAttribute("aria-pressed", S.N===1000);
+}
+
+function loadCase(c){
+  /* By default the class sets every number itself, starting from neutral midpoints
+     (50 in 100, a test that catches and clears 50, both mistakes equally bad).
+     The suggested numbers for each case load only when that box is ticked. */
+  const pre = $("presets").checked;
+  S.c = c; S.start = pre ? c.start/100 : .5; S.harm = pre ? c.harm : 0; S.low = null; S.ti = 0; S.stage = "setup"; S.trail = []; S.prior = null; S.locked = null; S.seed++;
+  S.tests = c.tests.map(t=>({name:t.name, se:pre ? t.se/100 : .5, sp:pre ? t.sp/100 : .5}));
+  $("caseDesc").textContent = c.desc;
+  setTest(0);
+  $("start").value = S.start*100; $("harm").value = S.harm;
+  render(true);
+}
+function setTest(i){
+  S.ti = i; const t = S.tests[i]; S.se = t.se; S.sp = t.sp;
+}
+
+/* ---------- events ---------- */
+$("case").innerHTML = CASES.map(c=>`<option value="${c.id}">${c.name}</option>`).join("");
+$("case").addEventListener("change", e=>loadCase(CASES.find(c=>c.id===e.target.value)));
+$("swap").addEventListener("click", ()=>{ S.tests.reverse(); setTest(0); S.stage="setup"; render(true); });
+$("start").addEventListener("input", e=>{ S.start = +e.target.value/100; S.stage="setup"; S.trail=[]; S.prior=null; render(true); });
+[0,1].forEach(i=>{
+  $(`se${i}`).addEventListener("input", e=>{ S.tests[i].se = +e.target.value/100; setTest(0); S.stage="setup"; render(true); });
+  $(`sp${i}`).addEventListener("input", e=>{ S.tests[i].sp = +e.target.value/100; setTest(0); S.stage="setup"; render(true); });
+});
+$("harm").addEventListener("input", e=>{ S.harm = +e.target.value; render(false); });
+$("low").addEventListener("input", e=>{ S.low = +e.target.value/100; render(false); });
+["twoLines","preview"].forEach(id=>$(id).addEventListener("change", ()=>render(false)));
+$("formal").addEventListener("change", e=>{ document.body.classList.toggle("formal-on", e.target.checked); render(false); });
+$("run").addEventListener("click", ()=>{ S.stage="tested"; render(false); });
+$("keepPos").addEventListener("click", ()=>{ S.stage="keptPos"; render(false); });
+$("keepNeg").addEventListener("click", ()=>{ S.stage="keptNeg"; render(false); });
+$("again").addEventListener("click", ()=>{
+  const positive = S.stage==="keptPos";
+  const landed = post(S.start,S.se,S.sp,positive);
+  if (!S.trail.length) S.trail.push(`start ${pct(S.start)}`);
+  S.trail.push(`${S.tests[S.ti]?.name ?? "test"} ${positive?"+":"−"}: ${pct(landed)}`);
+  S.prior = {name:S.tests[S.ti]?.name ?? "first test", positive};
+  S.start = Math.min(.995, Math.max(.005, landed));
+  $("start").value = Math.round(S.start*200)/2;
+  const next = Math.min(S.ti+1, S.tests.length-1);
+  setTest(next); S.stage = "pop"; S.seed++;
+  render(true);
+});
+$("reset").addEventListener("click", ()=>loadCase(S.c));
+$("presets").addEventListener("change", ()=>loadCase(S.c));
+$("lockIn").addEventListener("click", ()=>{ S.locked = {start:S.start, tests:S.tests.map(t=>({...t}))}; S.stage="pop"; render(true); });
+$("change").addEventListener("click", ()=>{
+  if (S.locked){ S.start = S.locked.start; S.tests = S.locked.tests.map(t=>({...t})); setTest(0);
+    $("start").value = Math.round(S.start*200)/2; }
+  S.prior = null; S.trail = []; S.stage = "setup"; S.seed++; render(true);
+});
+$("n100").addEventListener("click", ()=>{ S.N=100; render(true); });
+$("n1000").addEventListener("click", ()=>{ S.N=1000; render(true); });
+
+window.addEventListener("resize", ()=>drawBar());
+loadCase(CASES[0]);
+</script>
+
+</body></html>
