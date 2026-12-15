@@ -10,6 +10,10 @@ Everything in this folder is public once pushed, including files that are not li
 
 DNS is at Hover: a CNAME from `epi` to `rekreisler.github.io`, plus GitHub's domain verification TXT record for candent.org.
 
+## Parvo outbreak simulator
+
+`parvo-outbreak/index.html` is a straight copy of the student page built in `~/Projects/MWU/Parvosimulator` (`output/parvosim_student_standalone.html`, from `code/build.py`). Recopy it whenever that project rebuilds. Never copy any other file from that project here. It has no claude.ai artifact twin in this folder's sync table.
+
 ## Keeping the claude.ai artifacts in sync
 
 The tools started as claude.ai artifacts and those links stay live:

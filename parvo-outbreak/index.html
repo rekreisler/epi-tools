@@ -1,0 +1,381 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>[hidden] { display: none !important; } body { margin: 0; }</style>
+<title>Shelter Parvo Outbreak Simulator</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Public+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@500&display=swap">
+<style>
+/* Layout: an intake-board page. Scenario brief, a sticky action strip, then the ward census as one wide table. */
+:root {
+  --bg: #f3f5f6;
+  --surface: #ffffff;
+  --ink: #1c2529;
+  --muted: #5d6a70;
+  --line: #d6dde0;
+  --accent: #0f6e78;
+  --accent-ink: #ffffff;
+  --ok: #1f7a3d;
+  --ok-bg: #e3f3e8;
+  --bad: #b3261e;
+  --bad-bg: #fbe5e3;
+  --warn-bg: #fff4d6;
+  --warn: #7a5200;
+  --tag: #e8eef0;
+  --f-display: "Barlow Condensed", "Arial Narrow", system-ui, sans-serif;
+  --f-body: "Public Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --f-mono: "IBM Plex Mono", ui-monospace, Menlo, monospace;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --bg: #12181b; --surface: #1a2226; --ink: #e4ecef; --muted: #98a7ad; --line: #2e3b41;
+  --accent: #4fb8c2; --accent-ink: #0b1a1d; --ok: #7fd69a; --ok-bg: #17301f; --bad: #ff8a80; --bad-bg: #3a1a18;
+  --warn-bg: #352b10; --warn: #f2cf73; --tag: #243035; color-scheme: dark; } }
+:root[data-theme="dark"] {
+  --bg: #12181b; --surface: #1a2226; --ink: #e4ecef; --muted: #98a7ad; --line: #2e3b41;
+  --accent: #4fb8c2; --accent-ink: #0b1a1d; --ok: #7fd69a; --ok-bg: #17301f; --bad: #ff8a80; --bad-bg: #3a1a18;
+  --warn-bg: #352b10; --warn: #f2cf73; --tag: #243035; color-scheme: dark; }
+
+body { background: var(--bg); color: var(--ink); font-family: var(--f-body); font-size: 15px; line-height: 1.5; }
+body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-area-inset-top, 0px); z-index: 10; background: var(--surface); }
+.wrap { max-width: 1180px; margin: 0 auto; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); padding-block: 28px 48px; display: grid; gap: 22px; }
+h1 { font-family: var(--f-display); font-weight: 700; font-size: clamp(2rem, 5vw, 2.9rem); line-height: 1; letter-spacing: 0.01em; margin: 0; text-wrap: balance; }
+h2 { font-family: var(--f-display); font-weight: 600; font-size: 1.35rem; margin: 0; letter-spacing: 0.02em; }
+.eyebrow { font-family: var(--f-mono); font-size: 0.75rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--accent); }
+header { display: grid; gap: 10px; }
+.brief { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); gap: 22px; }
+.brief p { margin: 0 0 10px; max-width: 68ch; }
+.memo { background: var(--surface); border: 1px solid var(--line); border-radius: 6px; padding: 16px 18px; display: grid; gap: 10px; align-content: start; }
+.memo ul { margin: 0; padding: 0; list-style: none; display: grid; gap: 6px; font-size: 0.92rem; }
+.memo p { margin: 0; font-size: 0.92rem; }
+.credit { font-size: 0.82rem; color: var(--muted); }
+.credit a, .brief a { color: var(--accent); }
+
+.strip { position: sticky; top: env(safe-area-inset-top, 0px); z-index: 5; background: var(--surface); border: 1px solid var(--line); border-radius: 6px; padding: 10px 14px; display: flex; flex-wrap: wrap; gap: 10px 20px; align-items: center; box-shadow: 0 2px 8px rgba(0,0,0,0.06); }
+.strip .spacer { flex: 1 1 auto; }
+.msg { flex-basis: 100%; font-size: 0.9rem; padding: 6px 10px; border-radius: 4px; background: var(--warn-bg); color: var(--warn); }
+.loader { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.loader input { font-family: var(--f-mono); font-size: 0.9rem; padding: 6px 8px; border: 1px solid var(--line); border-radius: 4px; background: var(--surface); color: var(--ink); width: min(26rem, 100%); }
+.loader label, .rounds label { font-size: 0.85rem; color: var(--muted); }
+
+.tablebox { overflow-x: auto; background: var(--surface); border: 1px solid var(--line); border-radius: 6px; }
+table { border-collapse: collapse; width: 100%; min-width: 900px; font-size: 0.92rem; }
+th { text-align: left; font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.07em; color: var(--muted); font-weight: 600; padding: 10px 10px; border-bottom: 1px solid var(--line); white-space: nowrap; }
+td { padding: 8px 10px; border-bottom: 1px solid var(--line); vertical-align: middle; font-variant-numeric: tabular-nums; }
+tr:last-child td { border-bottom: 0; }
+.case { font-family: var(--f-mono); }
+.days { color: var(--muted); font-size: 0.82rem; }
+.tag { display: inline-block; padding: 1px 8px; border-radius: 999px; background: var(--tag); font-size: 0.82rem; white-space: nowrap; }
+.tag.gi { background: var(--warn-bg); color: var(--warn); }
+.result { font-weight: 600; color: var(--ink); }
+.result.unrun { font-weight: 400; color: var(--muted); }
+button, select { font: inherit; }
+.test { border: 1px solid var(--accent); color: var(--accent); background: transparent; border-radius: 4px; padding: 3px 9px; cursor: pointer; white-space: nowrap; font-size: 0.85rem; }
+.test:hover:not(:disabled) { background: var(--accent); color: var(--accent-ink); }
+select { border: 1px solid var(--line); background: var(--surface); color: var(--ink); border-radius: 4px; padding: 4px 6px; min-width: 140px; }
+.chosen { font-weight: 600; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+.chip { display: inline-flex; align-items: center; gap: 6px; padding: 2px 9px; border-radius: 999px; font-size: 0.8rem; font-weight: 600; white-space: nowrap; }
+.chip::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: currentColor; }
+.chip.green { background: var(--ok-bg); color: var(--ok); }
+.chip.yellow { background: var(--warn-bg); color: var(--warn); }
+.chip.red { background: var(--bad-bg); color: var(--bad); }
+.chip.none { background: var(--tag); color: var(--muted); }
+.grade { display: grid; gap: 4px; }
+.grade small { color: var(--muted); font-size: 0.78rem; line-height: 1.3; max-width: 34ch; }
+.status-pos { color: var(--bad); font-weight: 700; white-space: nowrap; }
+.status-neg { color: var(--muted); }
+.flag { display: block; font-size: 0.78rem; color: var(--bad); font-weight: 600; }
+
+.actions { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+.primary { background: var(--accent); color: var(--accent-ink); border: 0; border-radius: 5px; padding: 9px 18px; font-weight: 600; cursor: pointer; }
+.secondary { background: transparent; color: var(--ink); border: 1px solid var(--line); border-radius: 5px; padding: 8px 16px; cursor: pointer; }
+.score { background: var(--surface); border: 1px solid var(--line); border-radius: 6px; padding: 16px 18px; display: grid; gap: 14px; }
+.score .rows { display: grid; gap: 8px; }
+.score .row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.score .row > span:first-child { min-width: 70px; font-weight: 600; }
+.score .other { display: flex; flex-wrap: wrap; gap: 6px 28px; font-size: 0.92rem; }
+.score ul { margin: 0; padding-left: 20px; }
+.codebox { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+.code { font-family: var(--f-mono); font-size: 1.1rem; letter-spacing: 0.04em; padding: 6px 10px; border: 1px dashed var(--line); border-radius: 4px; user-select: all; }
+.namefield { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.namefield input { font: inherit; padding: 5px 8px; border: 1px solid var(--line); border-radius: 4px; background: var(--surface); color: var(--ink); width: min(20rem, 100%); }
+.rules { font-size: 0.9rem; color: var(--muted); }
+.rules summary { cursor: pointer; color: var(--ink); font-weight: 600; }
+.rules ul { padding-left: 20px; margin: 8px 0 0; }
+@media (max-width: 760px) { .brief { grid-template-columns: minmax(0, 1fr); } }
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+@page { size: landscape; margin: 0.4in; }
+@media print {
+  html, body { overflow: visible !important; height: auto !important; }
+  .wrap, .tablebox, table { overflow: visible !important; max-width: none; }
+  ::-webkit-scrollbar { display: none; }
+  body { background: #fff; color: #000; font-size: 11px; }
+  .strip, .no-print, .test { display: none !important; }
+  .tablebox { overflow: visible; border: 0; }
+  table { min-width: 0; font-size: 10px; }
+  .wrap { padding-block: 0; gap: 12px; }
+  .brief { grid-template-columns: 1fr; }
+}
+</style>
+
+<div class="wrap">
+  <header>
+    <div class="eyebrow">Canine parvovirus outbreak exercise</div>
+    <h1 id="heading">Shelter Parvo Outbreak Simulator</h1>
+  </header>
+
+  <section class="brief">
+    <div>
+      <p>Each population is a fresh draw of dogs typical of an open-intake shelter in the United States.</p>
+      <p>You arrive at work on Sunday, Nov 15, and a technician tells you a dog in the adoption ward was diagnosed with parvo this morning. That dog had been in the shelter for 9 days, so it most likely became infected here, and dogs in both stray holding and the adoption ward may have been exposed. Staff vaccinate every dog on intake with a modified live vaccine, so the date arrived is also the date of vaccination.</p>
+      <p>For each dog below, choose which tests to run and an action. Your goal is to avoid placing for adoption any dog that has parvo or is likely to be incubating it, while using shelter resources (tests, quarantine space and staff time) wisely. Run only the tests that would change your decision. Then press <strong>Show results</strong>.</p>
+    </div>
+    <aside class="memo">
+      <h2>After you finish</h2>
+      <p>Show results reveals which dogs truly had parvo and the result of every test, including the ones you did not run. It also gives you a results code.</p>
+      <p>To submit, save the page as a PDF (File, then Print, then Save as PDF) and upload it to Canvas. Keep the results code visible on the PDF.</p>
+      <p class="credit">Rebuilt from the <a href="https://secure.vetmed.ucdavis.edu/public/parvosim/" target="_blank" rel="noopener">Parvo Outbreak Simulator</a> created by Kate Hurley and Chris Brandt (2013) for the UC Davis Koret Shelter Medicine Program, and used here with their permission. Independent reconstruction, not affiliated with UC Davis.</p>
+    </aside>
+  </section>
+
+  <div class="strip" id="strip" aria-live="polite">
+    <div class="spacer"></div>
+    <div class="actions">
+      <button class="primary" id="btn-check" type="button">Show results</button>
+      <button class="secondary" id="btn-new" type="button">New population</button>
+      <button class="secondary" id="btn-test" type="button">Test mode, 5 dogs</button>
+    </div>
+    <div class="msg" id="msg" hidden></div>
+  </div>
+
+  <section class="score" id="score" hidden>
+    <h2>Results</h2>
+    <div class="codebox"><span>Results code</span><span class="code" id="s-code"></span>
+      <button class="secondary no-print" id="btn-copy" type="button">Copy code</button></div>
+    <div class="other">
+      <span>Dogs with parvo adopted out: <strong id="s-placed">0</strong></span>
+      <span>Euthanized: <strong id="s-euth">0</strong></span>
+    </div>
+    <ul id="s-notes"></ul>
+  </section>
+
+  <div class="tablebox">
+    <table>
+      <thead>
+        <tr>
+          <th>Patient</th><th>Date arrived</th><th>Signalment</th><th>Clinical signs</th>
+          <th>SNAP test</th><th>Antibody titer</th><th>Action</th>
+          <th class="reveal-col" hidden>Animal status</th>
+        </tr>
+      </thead>
+      <tbody id="census"></tbody>
+    </table>
+  </div>
+
+</div>
+
+<script>
+// ---- Population parameters, estimated from 60 page loads (1,200 dogs) of the original simulator ----
+// This is a teaching tool that drives rounds discussion, not a predictive model. Tests have no error.
+// Revised 2026-11-18 after beta testing:
+//   dogs vaccinated 9 to 14 days ago can be infected, at half the rate of dogs vaccinated within 8 days;
+//   adults vaccinated more than 14 days ago always have a positive titer (seroconverted to the MLV);
+//   every full population has at least one SNAP-positive dog with GI signs and one infected healthy adult,
+//   and every test-mode population has at least one infected dog.
+const N_CASES = 20;
+const N_TEST = 5;                            // test mode: a short population for checking the pages quickly
+const P_PUPPY = 0.22;                        // observed 260/1200
+const P_TITER_POS = { Adult: 0.80, Puppy: 0.39 };
+const P_INFECTED = {
+  Adult: { Positive: 0.00, Negative: 0.39 }, // 0/293, 31/80
+  Puppy: { Positive: 0.18, Negative: 0.46 }  // 7/40, 29/63
+};
+const P_GI = { infected: { Adult: 0.65, Puppy: 0.47 }, clear: 0.30 };
+const LATE_INFECTION = 0.5;                  // relative infection rate for dogs vaccinated 9 to 14 days ago
+const SCENARIO = new Date(2026, 10, 15);     // Sunday, Nov 15
+const ISOLATE = "Isolate and treat";
+const ACTIONS = ["", "Adopt", "Euthanize", "Quarantine", ISOLATE];   // order is part of the results code; append only
+
+
+// ---- Seeded population: the same seed always gives the same dogs ----
+function mulberry32(a) {
+  return function () {
+    a |= 0; a = a + 0x6D2B79F5 | 0;
+    let t = Math.imul(a ^ a >>> 15, 1 | a);
+    t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t;
+    return ((t ^ t >>> 14) >>> 0) / 4294967296;
+  };
+}
+function newSeed() {
+  try { return crypto.getRandomValues(new Uint32Array(1))[0]; } catch (e) { return Math.floor(Math.random() * 4294967296); }
+}
+
+function makeDog(i, rng) {
+  const age = rng() < P_PUPPY ? "Puppy" : "Adult";
+  const days = 1 + Math.floor(rng() * 20);
+  const titer = (age === "Adult" && days > 14) || rng() < P_TITER_POS[age] ? "Positive" : "Negative";
+  const risk = days <= 8 ? 1 : days <= 14 ? LATE_INFECTION : 0;
+  const infected = risk > 0 && rng() < P_INFECTED[age][titer] * risk;
+  const gi = rng() < (infected ? P_GI.infected[age] : P_GI.clear);
+  const arrived = new Date(SCENARIO); arrived.setDate(arrived.getDate() - days);
+  return { id: i + 1, age, days, titer, infected, snap: infected ? "Positive" : "Negative",
+    signs: gi ? "GI Signs" : "Healthy", arrived: `${arrived.getMonth() + 1}/${arrived.getDate()}`,
+    ran: { SNAP: false, Titer: false }, action: "" };
+}
+
+// Redraw from the same seeded stream until the population has the guaranteed cases,
+// so a seed still always gives the same dogs.
+function hasCases(dogs) {
+  if (dogs.length < N_CASES) return dogs.some(d => d.infected);
+  return dogs.some(d => d.infected && d.signs === "GI Signs")
+    && dogs.some(d => d.infected && d.signs === "Healthy" && d.age === "Adult");
+}
+function population(seed, n = N_CASES) {
+  const rng = mulberry32(seed);
+  for (;;) {
+    const dogs = Array.from({ length: n }, (_, i) => makeDog(i, rng));
+    if (hasCases(dogs)) return dogs;
+  }
+}
+
+// ---- Results code: version (4 bits), seed (32), per dog SNAP run (1), titer run (1), action (3), check (8) ----
+// A full run is 144 bits, written as 29 Crockford base-32 characters in groups of five.
+// A test-mode run (5 dogs) is 69 bits, 14 characters. The code length gives the number of dogs.
+const CODE_VERSION = 2n;                     // 2: population rules revised 2026-11-18, so version-1 seeds give different dogs
+const B32 = "0123456789ABCDEFGHJKMNPQRSTVWXYZ";
+
+function encodeRun(seed, dogs) {
+  let n = CODE_VERSION;
+  n = (n << 32n) | BigInt(seed >>> 0);
+  for (const d of dogs) {
+    n = (n << 1n) | (d.ran.SNAP ? 1n : 0n);
+    n = (n << 1n) | (d.ran.Titer ? 1n : 0n);
+    n = (n << 3n) | BigInt(Math.max(0, ACTIONS.indexOf(d.action)));
+  }
+  n = (n << 8n) | (n % 251n);
+  let s = "";
+  for (let i = 0; i < codeLength(dogs.length); i++) { s = B32[Number(n & 31n)] + s; n >>= 5n; }
+  return s.match(/.{1,5}/g).join("-");
+}
+
+function codeLength(nDogs) { return Math.ceil((4 + 32 + 5 * nDogs + 8) / 5); }
+
+function decodeRun(code) {
+  const clean = code.toUpperCase().replace(/[^0-9A-Z]/g, "").replace(/O/g, "0").replace(/[IL]/g, "1");
+  const nDogs = [N_CASES, N_TEST].find(k => codeLength(k) === clean.length);
+  if (!nDogs) throw new Error(`A results code has ${codeLength(N_CASES)} letters and numbers (${codeLength(N_TEST)} for a test-mode run). Check that the whole code was copied.`);
+  let n = 0n;
+  for (const ch of clean) { const v = B32.indexOf(ch); if (v < 0) throw new Error(`"${ch}" is not used in results codes.`); n = (n << 5n) | BigInt(v); }
+  const check = n & 255n; let p = n >> 8n;
+  if (p % 251n !== check) throw new Error("This code does not check out. It may have a typo.");
+  const picks = [];
+  for (let i = 0; i < nDogs; i++) {
+    const action = Number(p & 7n); p >>= 3n;
+    const titer = (p & 1n) === 1n; p >>= 1n;
+    const snap = (p & 1n) === 1n; p >>= 1n;
+    picks.unshift({ snap, titer, action });
+  }
+  const seed = Number(p & 0xFFFFFFFFn); p >>= 32n;
+  if (p !== CODE_VERSION) throw new Error("This code comes from a different version of the simulator.");
+  const dogs = population(seed, nDogs);
+  dogs.forEach((d, i) => { d.ran.SNAP = picks[i].snap; d.ran.Titer = picks[i].titer; d.action = ACTIONS[picks[i].action] || ""; });
+  return { seed, dogs };
+}
+
+// ---- Page ----
+const $ = id => document.getElementById(id);
+let state;
+
+function newPopulation(n = N_CASES) {
+  const seed = newSeed();
+  state = { seed, dogs: population(seed, n), revealed: false, shown: n };
+  render();
+}
+
+function used(a) { return state.dogs.filter(d => d.action === a).length; }
+function showMsg(t) { const m = $("msg"); m.textContent = t || ""; m.hidden = !t; }
+const chip = (c, text) => `<span class="chip ${c}">${text}</span>`;
+
+const hooks = { testMark: () => "" };   // optional extra markup after a test result
+
+function testCell(d, t) {
+  const v = t === "SNAP" ? d.snap : d.titer;
+  if (d.ran[t]) return `<span class="result">${v}</span>${hooks.testMark(d, t)}`;
+  if (state.revealed) return `<span class="result unrun">${v}</span> <span class="days">not run</span>${hooks.testMark(d, t)}`;
+  return `<button class="test" type="button" data-id="${d.id}" data-test="${t}">Run test</button>`;
+}
+
+function actionCell(d) {
+  if (state.revealed) return `<span class="chosen">${d.action}</span>`;
+  const opts = ACTIONS.map(o => `<option value="${o}" ${d.action === o ? "selected" : ""}>${o || "Select"}</option>`).join("");
+  return `<select id="act-${d.id}" data-id="${d.id}" aria-label="Action for case ${d.id}">${opts}</select>`;
+}
+
+function render() {
+  $("census").innerHTML = state.dogs.map((d, i) => {
+    let extra = "";
+    if (state.revealed) {
+      const placed = d.infected && d.action === "Adopt";
+      extra += `<td>${d.infected ? `<span class="status-pos">Parvo positive</span>` : `<span class="status-neg">Negative</span>`}${placed ? `<span class="flag">Adopted out while infected</span>` : ""}</td>`;
+    }
+    return `<tr>
+      <td class="case">Case ${d.id}</td>
+      <td>${d.arrived} <span class="days">(${d.days} d)</span></td>
+      <td>${d.age}</td>
+      <td><span class="tag ${d.signs === "GI Signs" ? "gi" : ""}">${d.signs}</span></td>
+      <td>${testCell(d, "SNAP")}</td>
+      <td>${testCell(d, "Titer")}</td>
+      <td>${actionCell(d)}</td>
+      ${extra}</tr>`;
+  }).join("");
+  document.querySelectorAll(".reveal-col").forEach(th => th.hidden = !state.revealed);
+  $("btn-check").hidden = state.revealed;
+  $("score").hidden = !state.revealed;
+  if (state.revealed) debrief();
+}
+
+function runTest(id, t) { state.dogs[id - 1].ran[t] = true; showMsg(""); render(); }
+function setAction(id, a) { state.dogs[id - 1].action = a; showMsg(""); }
+
+function reveal() {
+  state.revealed = true;
+  render();
+}
+
+function check() {
+  const missing = state.dogs.filter(d => !d.action).map(d => d.id);
+  if (missing.length) return showMsg(`Select an action for every case. Still open: ${missing.join(", ")}.`);
+  showMsg(""); reveal();
+}
+
+
+function debrief() {
+  const ds = state.dogs, notes = [];
+  if (ds.length !== N_CASES) notes.push(`Test-mode run with ${ds.length} dogs, not a full run.`);
+  $("s-code").textContent = encodeRun(state.seed, ds);
+  const placed = ds.filter(d => d.infected && d.action === "Adopt");
+  $("s-placed").textContent = placed.length;
+  $("s-euth").textContent = used("Euthanize");
+  if (placed.length) notes.push(`Dogs with parvo adopted out: case ${placed.map(d => d.id).join(", ")}.`);
+  $("s-notes").innerHTML = notes.map(n => `<li>${n}</li>`).join("");
+}
+
+function copyCode() {
+  const el = $("s-code"), text = el.textContent;
+  const fallback = () => { const r = document.createRange(); r.selectNodeContents(el); const s = getSelection(); s.removeAllRanges(); s.addRange(r); };
+  try { navigator.clipboard.writeText(text).then(() => { $("btn-copy").textContent = "Copied"; }, fallback); } catch (e) { fallback(); }
+}
+
+$("census").addEventListener("click", e => { const b = e.target.closest(".test"); if (b) runTest(+b.dataset.id, b.dataset.test); });
+$("census").addEventListener("change", e => { if (e.target.matches("select")) setAction(+e.target.dataset.id, e.target.value); });
+$("btn-check").addEventListener("click", check);
+$("btn-new").addEventListener("click", () => { showMsg(""); $("btn-copy").textContent = "Copy code"; newPopulation(); });
+$("btn-test").addEventListener("click", () => { showMsg(""); $("btn-copy").textContent = "Copy code"; newPopulation(N_TEST); });
+$("btn-copy").addEventListener("click", copyCode);
+newPopulation();
+</script>
+
+</html>
